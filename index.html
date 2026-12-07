@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โครงสร้างบ้าน 3 มิติ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ภาพ 3 มิติเต็มจอ · แถบบน = ชื่องาน + ปุ่มลำดับก่อสร้าง + มุมมอง + โหมด · แผงซ้าย = ชั้นโครงสร้าง · การ์ดขวาล่าง = รายละเอียดชิ้นที่กด
+   โหมด "สมจริง" = ฉากยามเย็น UI กระจกเข้ม · โหมด "สีตามขนาด" = สตูดิโอเทาอ่อน UI สว่าง (อ่านง่ายกลางแดดหน้างาน) */
+:root{
+  --bg:#e7e9ec; --bg-hi:#f7f8f9; --bg-lo:#d9dde2;
+  --panel:rgba(255,255,255,.9); --panel-solid:#ffffff; --edge:rgba(255,255,255,.7);
+  --ink:#18222d; --muted:#5a6673; --line:#d3d9df; --soft:#eef1f4;
+  --accent:#14508c; --accent-ink:#ffffff; --pill:rgba(255,255,255,.84);
+  --font:"IBM Plex Sans Thai","Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --r:12px; --shadow:0 1px 2px rgba(20,30,45,.08),0 8px 28px rgba(20,30,45,.10);
+  color-scheme:light;
+}
+body[data-mode="real"]{
+  --bg:#1a2233; --bg-hi:#2b3850; --bg-lo:#0f141d;
+  --panel:rgba(17,22,30,.72); --panel-solid:#19202b; --edge:rgba(255,255,255,.10);
+  --ink:#f2f4f7; --muted:#a3adba; --line:#364252; --soft:rgba(255,255,255,.09);
+  --accent:#f2b24c; --accent-ink:#1d1405; --pill:rgba(14,18,26,.74);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 34px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 38%,var(--bg-hi) 0%,var(--bg) 62%,var(--bg-lo) 100%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+body[data-mode="real"] #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 45%,rgba(0,0,0,0) 55%,rgba(4,7,14,.42) 100%)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lv{position:absolute;display:flex;gap:3px;transform:translate(-100%,-50%);padding:0 10px;white-space:nowrap;font:500 11.5px/1.2 var(--mono);color:var(--ink)}
+.lv>*{background:var(--pill);border-radius:4px;padding:1px 5px}
+.lv.r{flex-direction:row-reverse;transform:translate(0,-50%)}
+.lv b{font:500 11.5px/1.2 var(--font);color:var(--muted)}
+
+.glass{background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:var(--r);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+
+/* แถบบน */
+#topbar{position:fixed;top:12px;left:16px;right:16px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5}
+#topbar>*{pointer-events:auto}
+.brand{padding:9px 14px 10px;min-width:0;width:292px;flex:none}
+.brand h1{margin:0;font:600 16px/1.25 var(--font);letter-spacing:-.005em}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.spacer{flex:1}
+#play,#exBtn{flex:none;border:1px solid var(--edge);padding:11px 16px;cursor:pointer;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:8px;color:var(--ink)}
+#play::before{content:"";width:0;height:0;border-left:9px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+#play[aria-pressed="true"]::before{width:10px;height:10px;border:0;background:var(--accent);border-radius:2px}
+#play:hover,#exBtn:hover{border-color:var(--accent)}
+#exBtn::before{content:"";width:13px;height:2px;margin:5px 0;border-radius:1px;background:var(--accent);box-shadow:0 -5px 0 var(--accent),0 5px 0 var(--accent)}
+#exBtn[aria-pressed="true"]::before{box-shadow:0 -3px 0 var(--accent),0 3px 0 var(--accent)}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.tag{position:absolute;transform:translateY(-50%);pointer-events:auto;cursor:pointer;border:1px solid var(--edge);background:var(--pill);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 12.5px/1.2 var(--font);white-space:nowrap;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tag em{font:400 11.5px var(--mono);font-style:normal;color:var(--muted);margin-left:7px}
+.tag:hover{border-color:var(--accent)}
+.tag[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tag[aria-pressed="true"] em{color:inherit}
+.tag.dim{opacity:.62}
+.views{display:flex;gap:4px;padding:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.views::-webkit-scrollbar{display:none}
+.views button,.seg button{border:0;background:transparent;border-radius:8px;padding:7px 12px;white-space:nowrap;cursor:pointer;font-weight:500;color:var(--muted)}
+.views button:hover,.seg button:hover{background:var(--soft);color:var(--ink)}
+.views button[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
+.seg{display:flex;gap:2px;padding:4px;flex:none}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* แผงชั้นโครงสร้าง */
+#panel{position:fixed;left:16px;top:84px;width:292px;max-height:calc(100% - 100px);display:flex;flex-direction:column;z-index:4}
+#sheetToggle{display:none}
+#panelBody{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:16px}
+.sec h2{margin:0 0 8px;font:600 11.5px/1 var(--font);letter-spacing:.06em;color:var(--muted)}
+.layers{display:flex;flex-direction:column;gap:2px}
+.layer{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer}
+.layer:hover{background:var(--soft)}
+.layer input{width:17px;height:17px;margin:0;accent-color:var(--accent);cursor:pointer}
+.layer .nm{min-width:0}
+.layer .ct{font:400 12px var(--mono);color:var(--muted)}
+.layer.off .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+#explode{flex:1;min-width:0;accent-color:var(--accent)}
+#explodeVal{font:400 12px var(--mono);color:var(--muted);width:38px;text-align:right}
+.opt{display:flex;align-items:center;gap:10px;padding:5px 8px;cursor:pointer;border-radius:8px}
+.opt:hover{background:var(--soft)}
+.opt input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.search{display:flex;gap:6px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel-solid);border-radius:8px;padding:7px 10px}
+.search button,.btn{border:1px solid var(--line);background:var(--panel-solid);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.search button:hover,.btn:hover{border-color:var(--accent);color:var(--accent)}
+#searchMsg{margin:6px 2px 0;font-size:12px;color:var(--muted);min-height:1em}
+details summary{cursor:pointer;font:600 11.5px/1 var(--font);letter-spacing:.06em;color:var(--muted);padding:2px 0 8px;list-style:none;display:flex;justify-content:space-between}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";font:400 14px var(--mono)}
+details[open] summary::after{content:"–"}
+.lg-h{margin:8px 0 4px;font-size:12px;color:var(--muted)}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
+.lg button{display:grid;grid-template-columns:14px 1fr auto;gap:7px;align-items:center;border:0;background:transparent;padding:4px 6px;border-radius:6px;cursor:pointer;text-align:left;min-width:0}
+.lg button:hover{background:var(--soft)}
+.lg button[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.lg i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.lg span{font:400 12px var(--mono);white-space:nowrap}
+.lg em{font:400 11px var(--mono);color:var(--muted);font-style:normal}
+.note{margin:0;font-size:12px;color:var(--muted)}
+
+/* การ์ดรายละเอียด */
+#card{position:fixed;right:16px;bottom:16px;width:308px;padding:14px 16px 14px;z-index:6}
+#card header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+#card .sw{width:12px;height:38px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#card .kind{font-size:12px;color:var(--muted)}
+#card .mark{font:600 24px/1.1 var(--font);letter-spacing:-.01em}
+#card .x{margin-left:auto;border:0;background:transparent;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:18px;line-height:1;color:var(--muted)}
+#card .x:hover{background:var(--soft);color:var(--ink)}
+#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;border-top:1px solid var(--line);padding-top:10px}
+#card dt{color:var(--muted)}
+#card dd{margin:0;text-align:right;font:500 13.5px var(--mono);font-variant-numeric:tabular-nums}
+#card dd small{font:400 11.5px var(--font);color:var(--muted);margin-left:4px}
+#card .acts{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+#card .acts .btn{flex:1;font-size:13px;padding:7px 8px;white-space:nowrap}
+#card .rid{margin:10px 0 0;font:400 11px var(--mono);color:var(--muted)}
+
+#focusChip{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;z-index:5;white-space:nowrap}
+#focusChip b{font-family:var(--mono);font-weight:500}
+#focusChip button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:500}
+#tip{position:fixed;pointer-events:none;z-index:7;background:#10161d;color:#fff;border-radius:6px;padding:4px 8px;font:500 12px var(--mono);transform:translate(12px,14px);white-space:nowrap}
+#hint,#seqCap{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;white-space:nowrap}
+#hint{padding:7px 14px;font-size:12.5px;color:var(--muted);transition:opacity .4s}
+#hint.gone{opacity:0;pointer-events:none}
+#seqCap{padding:10px 16px 12px;min-width:300px;z-index:4}
+#seqCap .st{font:500 11.5px var(--mono);color:var(--accent);letter-spacing:.04em}
+#seqCap .tx{font:600 17px/1.3 var(--font);margin-top:1px}
+#seqCap .bar{height:3px;border-radius:2px;background:var(--soft);margin-top:9px;overflow:hidden}
+#seqCap .bar i{display:block;height:100%;width:0;background:var(--accent)}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+
+@media (max-width:820px){
+  #topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;gap:6px}
+  .brand{width:auto;flex:1 1 100%;padding:7px 12px 8px;display:flex;align-items:baseline;gap:8px}
+  .brand h1{font-size:15px;white-space:nowrap;flex:none}
+  .brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0}
+  .spacer{display:none}
+  .seg{order:2;flex:1 1 100%}
+  .seg button{flex:1;padding:7px 6px}
+  #play,#exBtn{order:3;padding:9px 12px;flex:1 1 0;justify-content:center}
+  .views{order:4;flex:1 1 100%}
+  .tag{font-size:12px;padding:5px 10px}
+  .views button{padding:7px 11px}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:64%;border-radius:16px 16px 0 0;transition:transform .28s ease}
+  #panel.shut{transform:translateY(calc(100% - 48px))}
+  #sheetToggle{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;height:48px;flex:none;padding:0 16px;font-weight:600;cursor:pointer;width:100%}
+  #sheetToggle::after{content:"▴";color:var(--muted)}
+  #panel:not(.shut) #sheetToggle::after{content:"▾"}
+  #panelBody{padding:4px 14px 18px}
+  #card{left:8px;right:8px;bottom:56px;width:auto;padding:12px 14px}
+  #card .mark{font-size:21px}
+  #focusChip{top:auto;bottom:56px;max-width:calc(100% - 16px)}
+  #card:not([hidden]) ~ #focusChip{display:none}
+  #hint{bottom:58px;font-size:12px;white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 16px)}
+  #seqCap{bottom:58px;min-width:0;width:calc(100% - 16px)}
+  .lv{font-size:10.5px}.lv b{display:none}
+}
+@media (prefers-reduced-motion:reduce){#panel,#hint{transition:none}}
+</style>
+</head>
+<body data-mode="real">
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="tags" hidden></div>
+
+<div id="topbar">
+  <div class="brand glass">
+    <h1>โครงสร้างบ้าน 3 มิติ</h1>
+    <p>จากโมเดล Revit · หน่วยเมตร · <span id="total"></span></p>
+  </div>
+  <div class="spacer"></div>
+  <button id="play" class="glass" aria-pressed="false">ลำดับก่อสร้าง</button>
+  <button id="exBtn" class="glass" aria-pressed="false">แยกชั้น</button>
+  <div class="views glass" id="views" role="group" aria-label="มุมมอง">
+    <button data-v="iso">ทั้งหมด</button>
+    <button data-v="above">เหนือดิน</button>
+    <button data-v="under">ฐานราก–เข็ม</button>
+    <button data-v="top">แปลน</button>
+    <button data-v="front">ด้านหน้า</button>
+    <button data-v="side">ด้านข้าง</button>
+  </div>
+  <div class="seg glass" id="mode" role="group" aria-label="โหมดแสดงผล">
+    <button data-m="real" aria-pressed="true">สมจริง</button>
+    <button data-m="eng" aria-pressed="false">สีตามขนาด</button>
+    <button data-m="mark" aria-pressed="false">สีตามเบอร์</button>
+  </div>
+</div>
+
+<div id="panel" class="glass shut">
+  <button id="sheetToggle" aria-expanded="false">ชั้นโครงสร้าง · ตัวเลือก</button>
+  <div id="panelBody">
+    <div class="sec">
+      <h2>ชั้นโครงสร้าง</h2>
+      <div class="layers" id="layers"></div>
+    </div>
+    <div class="sec">
+      <h2>แยกชั้นออกจากกัน</h2>
+      <div class="row">
+        <input type="range" id="explode" min="0" max="100" value="0" aria-label="แยกชั้นออกจากกัน">
+        <span id="explodeVal">0%</span>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>ค้นหาชื่อชิ้นส่วน</h2>
+      <form class="search" id="searchForm">
+        <input id="search" list="marks" placeholder="เช่น GB1, C2, F2" autocomplete="off" aria-label="ชื่อชิ้นส่วน">
+        <datalist id="marks"></datalist>
+        <button type="submit">หา</button>
+      </form>
+      <p id="searchMsg"></p>
+    </div>
+    <div class="sec">
+      <h2>ตัวช่วยอ่านแบบ</h2>
+      <label class="opt"><input type="checkbox" id="optGround" checked> <span id="optGroundTx">ก้อนดินผ่าให้เห็นเข็ม</span></label>
+      <label class="opt"><input type="checkbox" id="optLevels" checked> ป้ายบอกระดับ</label>
+    </div>
+    <details class="sec" id="legend" open>
+      <summary><span id="legendTitle">สีตามขนาดหน้าตัด (กดเพื่อดูเฉพาะขนาดนั้น)</span></summary>
+      <div id="legendBody"></div>
+      <div id="legendMark" hidden></div>
+    </details>
+    <p class="note" id="conNote">โหมดสมจริง: ผิวคอนกรีต แสง เงา และก้อนดินเป็นภาพจำลองเพื่อให้เห็นภาพ ผิวดินวาดเท่าระดับปลายที่จอดรถ <span id="gLv"></span> ชั้นดินไม่ได้มาจากผลเจาะสำรวจ</p>
+    <p class="note">ภาพนี้ใช้ประกอบความเข้าใจ งานก่อสร้างจริงให้ยึดแบบที่วิศวกรรับรอง</p>
+  </div>
+</div>
+
+<div id="focusChip" class="glass" hidden><span>ดูเฉพาะ <b id="focusName"></b></span><button id="focusClear">แสดงทั้งหมด</button></div>
+
+<div id="card" class="glass" hidden>
+  <header>
+    <div class="sw" id="cSw"></div>
+    <div><div class="kind" id="cKind"></div><div class="mark" id="cMark"></div></div>
+    <button class="x" id="cClose" aria-label="ปิด">×</button>
+  </header>
+  <dl id="cRows"></dl>
+  <div class="acts" id="cActs"></div>
+  <p class="rid" id="cRid"></p>
+</div>
+
+<div id="tip" hidden></div>
+<div id="hint" class="glass">ลากเพื่อหมุน · เลื่อนล้อหรือถ่างนิ้วเพื่อซูม · กดที่ชิ้นส่วนเพื่อดูรายละเอียด</div>
+<div id="seqCap" class="glass" hidden><div class="st" id="seqSt"></div><div class="tx" id="seqTx"></div><div class="bar"><i id="seqBar"></i></div></div>
+
+<script id="model-data" type="application/json">{"piles":[{"id":3366248,"x":47.0,"y":28.25,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366249,"x":22.55,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366250,"x":24.925,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366251,"x":25.975,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366252,"x":19.67,"y":27.8,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366253,"x":29.025,"y":27.8,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366254,"x":30.075,"y":27.8,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366255,"x":33.975,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366256,"x":35.025,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366257,"x":38.925,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366258,"x":39.975,"y":27.85,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366259,"x":42.45,"y":27.725,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366260,"x":42.45,"y":28.775,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366261,"x":22.5,"y":31.8,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366262,"x":25.5,"y":31.8,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366263,"x":29.025,"y":31.8,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366264,"x":30.075,"y":31.8,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366268,"x":39.5,"y":31.85,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366269,"x":20.09,"y":37.0,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366270,"x":19.85,"y":31.8,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366271,"x":29.5,"y":34.7,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366272,"x":22.5,"y":37.0,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366273,"x":25.5,"y":37.0,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366274,"x":29.5,"y":36.525,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366275,"x":29.5,"y":37.575,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366282,"x":20.2,"y":39.5,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366283,"x":20.2,"y":41.8,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366284,"x":46.5,"y":40.0,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366285,"x":22.55,"y":39.55,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366286,"x":25.45,"y":39.025,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366287,"x":25.45,"y":40.075,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366288,"x":29.025,"y":39.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366289,"x":30.075,"y":39.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366290,"x":33.975,"y":39.55,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366291,"x":35.025,"y":39.55,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366292,"x":38.925,"y":39.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366293,"x":39.975,"y":39.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366294,"x":42.475,"y":39.55,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366295,"x":43.525,"y":39.55,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366296,"x":22.5,"y":42.9,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366297,"x":25.5,"y":43.5,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366298,"x":28.975,"y":43.45,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366299,"x":30.025,"y":43.45,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366300,"x":33.975,"y":43.45,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366301,"x":35.025,"y":43.45,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366302,"x":47.0,"y":44.4,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366303,"x":22.5,"y":44.5,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366304,"x":25.5,"y":45.585,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366305,"x":20.2,"y":45.585,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366306,"x":29.5,"y":45.585,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366307,"x":34.5,"y":45.585,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3366308,"x":38.925,"y":44.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366309,"x":39.975,"y":44.5,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3366310,"x":43.0,"y":44.45,"d":0.35,"zb":-21.1,"zt":-2.75},{"id":3373340,"x":39.45,"y":37.457,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373341,"x":38.955,"y":36.697,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373342,"x":39.945,"y":36.697,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373453,"x":34.45,"y":37.457,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373454,"x":33.955,"y":36.697,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373455,"x":34.945,"y":36.697,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373490,"x":34.45,"y":32.357,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373491,"x":33.955,"y":31.597,"d":0.35,"zb":-21.1,"zt":-2.85},{"id":3373492,"x":34.945,"y":31.597,"d":0.35,"zb":-21.1,"zt":-2.85}],"caps":[{"id":3366202,"m":"F1","x0":19.85,"y0":45.235,"x1":20.55,"y1":45.935,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366203,"m":"F1","x0":25.15,"y0":45.235,"x1":25.85,"y1":45.935,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366204,"m":"F1","x0":29.15,"y0":45.235,"x1":29.85,"y1":45.935,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366205,"m":"F1","x0":34.15,"y0":45.235,"x1":34.85,"y1":45.935,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366206,"m":"F1","x0":22.15,"y0":44.15,"x1":22.85,"y1":44.85,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366207,"m":"F2","x0":38.575,"y0":44.15,"x1":40.325,"y1":44.85,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366208,"m":"F1","x0":42.65,"y0":44.1,"x1":43.35,"y1":44.8,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366209,"m":"F1","x0":46.65,"y0":44.075,"x1":47.35,"y1":44.775,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366210,"m":"F1","x0":25.15,"y0":43.15,"x1":25.85,"y1":43.85,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366211,"m":"F2","x0":28.625,"y0":43.1,"x1":30.375,"y1":43.8,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366212,"m":"F2","x0":33.625,"y0":43.1,"x1":35.375,"y1":43.8,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366213,"m":"F1","x0":22.15,"y0":42.55,"x1":22.85,"y1":43.25,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366214,"m":"F1","x0":19.85,"y0":41.45,"x1":20.55,"y1":42.15,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366215,"m":"F1","x0":46.15,"y0":39.65,"x1":46.85,"y1":40.35,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366216,"m":"F1","x0":19.85,"y0":39.15,"x1":20.55,"y1":39.85,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366217,"m":"F1","x0":22.2,"y0":39.2,"x1":22.9,"y1":39.9,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366218,"m":"F2","x0":25.1,"y0":38.675,"x1":25.8,"y1":40.425,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366219,"m":"F2","x0":28.675,"y0":39.15,"x1":30.425,"y1":39.85,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366220,"m":"F2","x0":33.625,"y0":39.2,"x1":35.375,"y1":39.9,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366221,"m":"F2","x0":38.575,"y0":39.15,"x1":40.325,"y1":39.85,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366222,"m":"F2","x0":42.125,"y0":39.2,"x1":43.875,"y1":39.9,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366223,"m":"F1","x0":19.74,"y0":36.65,"x1":20.44,"y1":37.35,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366224,"m":"F1","x0":22.15,"y0":36.65,"x1":22.85,"y1":37.35,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366225,"m":"F1","x0":25.15,"y0":36.65,"x1":25.85,"y1":37.35,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366226,"m":"F2","x0":29.15,"y0":36.175,"x1":29.85,"y1":37.925,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366229,"m":"F1","x0":29.15,"y0":34.35,"x1":29.85,"y1":35.05,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366230,"m":"F1","x0":19.503,"y0":31.45,"x1":20.203,"y1":32.15,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366231,"m":"F1","x0":22.15,"y0":31.45,"x1":22.85,"y1":32.15,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366232,"m":"F1","x0":25.15,"y0":31.45,"x1":25.85,"y1":32.15,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366233,"m":"F2","x0":28.675,"y0":31.45,"x1":30.425,"y1":32.15,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366235,"m":"F1","x0":39.15,"y0":31.5,"x1":39.85,"y1":32.2,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366236,"m":"F1","x0":19.32,"y0":27.45,"x1":20.02,"y1":28.15,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366237,"m":"F1","x0":22.2,"y0":27.5,"x1":22.9,"y1":28.2,"zb":-2.8,"zt":-2.3,"n":1},{"id":3366238,"m":"F2","x0":24.575,"y0":27.5,"x1":26.325,"y1":28.2,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366239,"m":"F2","x0":28.675,"y0":27.45,"x1":30.425,"y1":28.15,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366240,"m":"F2","x0":33.625,"y0":27.5,"x1":35.375,"y1":28.2,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366241,"m":"F2","x0":38.575,"y0":27.5,"x1":40.325,"y1":28.2,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366242,"m":"F2","x0":42.1,"y0":27.375,"x1":42.8,"y1":29.125,"zb":-2.9,"zt":-2.3,"n":2},{"id":3366243,"m":"F1","x0":46.65,"y0":27.9,"x1":47.35,"y1":28.6,"zb":-2.8,"zt":-2.3,"n":1},{"id":3373316,"m":"F3","x0":38.605,"y0":36.347,"x1":40.295,"y1":37.807,"zb":-2.9,"zt":-2.3,"n":3},{"id":3373443,"m":"F3","x0":33.605,"y0":36.347,"x1":35.295,"y1":37.807,"zb":-2.9,"zt":-2.3,"n":3},{"id":3373480,"m":"F3","x0":33.605,"y0":31.247,"x1":35.295,"y1":32.707,"zb":-2.9,"zt":-2.3,"n":3}],"cols":[{"id":3367061,"m":"C1","x0":20.1,"y0":45.485,"x1":20.3,"y1":45.685,"zb":-2.3,"zt":-0.15},{"id":3367062,"m":"C1","x0":25.4,"y0":45.485,"x1":25.6,"y1":45.685,"zb":-2.3,"zt":-0.15},{"id":3367063,"m":"C1","x0":29.4,"y0":45.485,"x1":29.6,"y1":45.685,"zb":-2.3,"zt":-0.15},{"id":3367064,"m":"C1","x0":34.4,"y0":45.485,"x1":34.6,"y1":45.685,"zb":-2.3,"zt":-0.15},{"id":3367065,"m":"C1","x0":22.4,"y0":44.4,"x1":22.6,"y1":44.6,"zb":-2.3,"zt":-0.05},{"id":3367066,"m":"C2","x0":39.3,"y0":44.4,"x1":39.6,"y1":44.6,"zb":-2.3,"zt":-0.05},{"id":3367067,"m":"C2","x0":42.9,"y0":44.3,"x1":43.1,"y1":44.6,"zb":-2.3,"zt":-0.05},{"id":3367068,"m":"C3","x0":46.9,"y0":44.225,"x1":47.1,"y1":44.625,"zb":-2.3,"zt":-0.05},{"id":3367069,"m":"C1","x0":25.4,"y0":43.4,"x1":25.6,"y1":43.6,"zb":-2.3,"zt":-0.05},{"id":3367070,"m":"C2","x0":29.4,"y0":43.3,"x1":29.6,"y1":43.6,"zb":-2.3,"zt":-0.05},{"id":3367071,"m":"C2","x0":34.4,"y0":43.3,"x1":34.6,"y1":43.6,"zb":-2.3,"zt":-0.05},{"id":3367072,"m":"C1","x0":22.4,"y0":42.8,"x1":22.6,"y1":43.0,"zb":-2.3,"zt":-0.05},{"id":3367073,"m":"C1","x0":20.1,"y0":41.7,"x1":20.3,"y1":41.9,"zb":-2.3,"zt":-0.25},{"id":3367074,"m":"C4","x0":46.375,"y0":39.875,"x1":46.625,"y1":40.125,"zb":-2.3,"zt":-0.05},{"id":3367075,"m":"C1","x0":20.1,"y0":39.4,"x1":20.3,"y1":39.6,"zb":-2.3,"zt":-0.05},{"id":3367076,"m":"C5","x0":22.4,"y0":39.4,"x1":22.7,"y1":39.7,"zb":-2.3,"zt":-0.05},{"id":3367077,"m":"C5","x0":25.3,"y0":39.4,"x1":25.6,"y1":39.7,"zb":-2.3,"zt":-0.05},{"id":3367078,"m":"C2","x0":29.4,"y0":39.4,"x1":29.7,"y1":39.6,"zb":-2.3,"zt":-0.05},{"id":3367079,"m":"C2","x0":34.4,"y0":39.4,"x1":34.6,"y1":39.7,"zb":-2.3,"zt":-0.05},{"id":3367080,"m":"C2A","x0":39.3,"y0":39.4,"x1":39.6,"y1":39.6,"zb":-2.3,"zt":-0.05},{"id":3367081,"m":"C2","x0":42.9,"y0":39.4,"x1":43.1,"y1":39.7,"zb":-2.3,"zt":-0.05},{"id":3367082,"m":"C1","x0":19.99,"y0":36.9,"x1":20.19,"y1":37.1,"zb":-2.3,"zt":-1.047},{"id":3367083,"m":"C1","x0":22.4,"y0":36.9,"x1":22.6,"y1":37.1,"zb":-2.3,"zt":-0.9},{"id":3367084,"m":"C1","x0":25.4,"y0":36.9,"x1":25.6,"y1":37.1,"zb":-2.3,"zt":-0.9},{"id":3367085,"m":"C2","x0":29.4,"y0":36.9,"x1":29.6,"y1":37.2,"zb":-2.3,"zt":-0.05},{"id":3367087,"m":"C5","x0":39.3,"y0":36.8,"x1":39.6,"y1":37.1,"zb":-2.3,"zt":-0.05},{"id":3367088,"m":"C1","x0":29.4,"y0":34.6,"x1":29.6,"y1":34.8,"zb":-2.3,"zt":-0.15},{"id":3367089,"m":"C1","x0":19.753,"y0":31.7,"x1":19.953,"y1":31.9,"zb":-2.3,"zt":-1.063},{"id":3367090,"m":"C1","x0":22.4,"y0":31.7,"x1":22.6,"y1":31.9,"zb":-2.3,"zt":-0.9},{"id":3367091,"m":"C1","x0":25.4,"y0":31.7,"x1":25.6,"y1":31.9,"zb":-2.3,"zt":-0.9},{"id":3367092,"m":"C2A","x0":29.4,"y0":31.7,"x1":29.7,"y1":31.9,"zb":-2.3,"zt":-0.05},{"id":3367094,"m":"C2","x0":39.4,"y0":31.7,"x1":39.6,"y1":32.0,"zb":-2.3,"zt":-0.05},{"id":3367095,"m":"C1","x0":19.57,"y0":27.7,"x1":19.77,"y1":27.9,"zb":-2.3,"zt":-0.85},{"id":3367096,"m":"C5","x0":22.4,"y0":27.7,"x1":22.7,"y1":28.0,"zb":-2.3,"zt":-0.05},{"id":3367097,"m":"C5","x0":25.3,"y0":27.7,"x1":25.6,"y1":28.0,"zb":-2.3,"zt":-0.05},{"id":3367098,"m":"C2","x0":29.4,"y0":27.7,"x1":29.7,"y1":27.9,"zb":-2.3,"zt":-0.05},{"id":3367099,"m":"C2","x0":34.4,"y0":27.7,"x1":34.6,"y1":28.0,"zb":-2.3,"zt":-0.05},{"id":3367100,"m":"C5","x0":39.3,"y0":27.7,"x1":39.6,"y1":28.0,"zb":-2.3,"zt":-0.05},{"id":3367101,"m":"C5A","x0":42.3,"y0":28.1,"x1":42.6,"y1":28.4,"zb":-2.3,"zt":-0.05},{"id":3367102,"m":"C2","x0":46.9,"y0":28.1,"x1":47.1,"y1":28.4,"zb":-2.3,"zt":-0.05},{"id":3367103,"m":"C1","x0":22.4,"y0":44.4,"x1":22.6,"y1":44.6,"zb":-0.05,"zt":3.25},{"id":3367104,"m":"C2","x0":39.3,"y0":44.4,"x1":39.6,"y1":44.6,"zb":-0.05,"zt":4.35},{"id":3367105,"m":"C2","x0":42.9,"y0":44.3,"x1":43.1,"y1":44.6,"zb":-0.05,"zt":4.35},{"id":3367106,"m":"C3","x0":46.9,"y0":44.225,"x1":47.1,"y1":44.625,"zb":-0.05,"zt":3.7},{"id":3367107,"m":"C1","x0":25.4,"y0":43.4,"x1":25.6,"y1":43.6,"zb":-0.05,"zt":3.25},{"id":3367108,"m":"C2","x0":29.4,"y0":43.3,"x1":29.6,"y1":43.6,"zb":-0.05,"zt":4.35},{"id":3367109,"m":"C2","x0":34.4,"y0":43.3,"x1":34.6,"y1":43.6,"zb":-0.05,"zt":4.35},{"id":3367110,"m":"C1","x0":22.4,"y0":42.8,"x1":22.6,"y1":43.0,"zb":-0.05,"zt":3.25},{"id":3367111,"m":"C1","x0":20.1,"y0":39.4,"x1":20.3,"y1":39.6,"zb":-0.05,"zt":2.85},{"id":3367112,"m":"C5","x0":22.4,"y0":39.4,"x1":22.7,"y1":39.7,"zb":-0.05,"zt":3.25},{"id":3367113,"m":"C5","x0":25.3,"y0":39.4,"x1":25.6,"y1":39.7,"zb":-0.05,"zt":3.25},{"id":3367114,"m":"C2","x0":29.4,"y0":39.4,"x1":29.7,"y1":39.6,"zb":-0.05,"zt":4.35},{"id":3367115,"m":"C2","x0":34.4,"y0":39.4,"x1":34.6,"y1":39.7,"zb":-0.05,"zt":4.35},{"id":3367116,"m":"C2A","x0":39.3,"y0":39.4,"x1":39.6,"y1":39.6,"zb":-0.05,"zt":4.35},{"id":3367117,"m":"C2","x0":42.9,"y0":39.4,"x1":43.1,"y1":39.7,"zb":-0.05,"zt":4.35},{"id":3367118,"m":"C2","x0":29.4,"y0":36.9,"x1":29.6,"y1":37.2,"zb":-0.05,"zt":4.35},{"id":3367120,"m":"C5","x0":39.3,"y0":36.8,"x1":39.6,"y1":37.1,"zb":-0.05,"zt":4.35},{"id":3367121,"m":"C2A","x0":29.4,"y0":31.7,"x1":29.7,"y1":31.9,"zb":-0.05,"zt":4.35},{"id":3367123,"m":"C5","x0":22.4,"y0":27.7,"x1":22.7,"y1":28.0,"zb":-0.05,"zt":3.25},{"id":3367124,"m":"C5","x0":25.3,"y0":27.7,"x1":25.6,"y1":28.0,"zb":-0.05,"zt":3.25},{"id":3367125,"m":"C2","x0":29.4,"y0":27.7,"x1":29.7,"y1":27.9,"zb":-0.05,"zt":4.35},{"id":3367126,"m":"C2","x0":34.4,"y0":27.7,"x1":34.6,"y1":28.0,"zb":-0.05,"zt":4.35},{"id":3367127,"m":"C5","x0":39.3,"y0":27.7,"x1":39.6,"y1":28.0,"zb":-0.05,"zt":4.35},{"id":3367128,"m":"C5A","x0":42.3,"y0":28.1,"x1":42.6,"y1":28.4,"zb":-0.05,"zt":4.35},{"id":3367129,"m":"C2","x0":46.9,"y0":28.1,"x1":47.1,"y1":28.4,"zb":-0.05,"zt":4.35},{"id":3367130,"m":"C2","x0":39.3,"y0":44.4,"x1":39.6,"y1":44.6,"zb":4.35,"zt":8.55},{"id":3367131,"m":"C2","x0":34.4,"y0":43.3,"x1":34.6,"y1":43.6,"zb":4.35,"zt":8.55},{"id":3367132,"m":"C2","x0":29.4,"y0":39.4,"x1":29.7,"y1":39.6,"zb":4.35,"zt":8.55},{"id":3367133,"m":"C2","x0":34.4,"y0":39.4,"x1":34.6,"y1":39.7,"zb":4.35,"zt":8.55},{"id":3367134,"m":"C2A","x0":39.3,"y0":39.4,"x1":39.6,"y1":39.6,"zb":4.35,"zt":8.55},{"id":3367135,"m":"C2","x0":29.4,"y0":27.7,"x1":29.7,"y1":27.9,"zb":4.35,"zt":8.55},{"id":3368458,"m":"CP1A","x0":28.4,"y0":42.2,"x1":28.6,"y1":42.4,"zb":3.25,"zt":8.55},{"id":3368463,"m":"CP1","x0":28.4,"y0":39.4,"x1":28.6,"y1":39.6,"zb":3.25,"zt":8.55},{"id":3368468,"m":"CP2","x0":34.4,"y0":36.8,"x1":34.6,"y1":37.1,"zb":4.35,"zt":8.55},{"id":3368470,"m":"CP1","x0":28.4,"y0":36.9,"x1":28.6,"y1":37.1,"zb":4.35,"zt":8.55},{"id":3368473,"m":"CP1","x0":28.4,"y0":33.7,"x1":28.6,"y1":33.9,"zb":4.35,"zt":8.55},{"id":3368475,"m":"CP1","x0":28.4,"y0":31.7,"x1":28.6,"y1":31.9,"zb":4.35,"zt":8.55},{"id":3368477,"m":"CP1","x0":28.4,"y0":29.2,"x1":28.6,"y1":29.4,"zb":4.35,"zt":8.55},{"id":3368478,"m":"CP1","x0":28.4,"y0":27.7,"x1":28.6,"y1":27.9,"zb":4.35,"zt":8.55},{"id":3368482,"m":"CP2","x0":29.4,"y0":36.9,"x1":29.7,"y1":37.1,"zb":4.35,"zt":8.55},{"id":3368485,"m":"CP1","x0":31.4,"y0":27.7,"x1":31.6,"y1":27.9,"zb":4.35,"zt":8.55},{"id":3368486,"m":"CP1","x0":31.4,"y0":29.2,"x1":31.6,"y1":29.4,"zb":4.35,"zt":8.55},{"id":3368487,"m":"CP1","x0":31.4,"y0":31.7,"x1":31.6,"y1":31.9,"zb":4.35,"zt":8.55},{"id":3368488,"m":"CP1","x0":31.4,"y0":33.7,"x1":31.6,"y1":33.9,"zb":4.35,"zt":8.55},{"id":3368489,"m":"CP1","x0":31.4,"y0":36.9,"x1":31.6,"y1":37.1,"zb":4.35,"zt":8.55},{"id":3368490,"m":"CP2","x0":34.3,"y0":33.7,"x1":34.6,"y1":33.9,"zb":4.35,"zt":8.55},{"id":3368491,"m":"CP2","x0":39.3,"y0":33.7,"x1":39.6,"y1":33.9,"zb":4.35,"zt":8.55},{"id":3368492,"m":"CP1","x0":34.4,"y0":27.7,"x1":34.6,"y1":27.9,"zb":4.35,"zt":8.55},{"id":3368495,"m":"CP2A","x0":39.3,"y0":27.7,"x1":39.6,"y1":27.9,"zb":4.35,"zt":8.55},{"id":3368497,"m":"CP1","x0":42.4,"y0":33.7,"x1":42.6,"y1":33.9,"zb":4.35,"zt":8.55},{"id":3368499,"m":"CP1","x0":42.4,"y0":37.4,"x1":42.6,"y1":37.6,"zb":4.35,"zt":8.55},{"id":3368501,"m":"CP1","x0":42.4,"y0":39.4,"x1":42.6,"y1":39.6,"zb":3.7,"zt":8.55},{"id":3368503,"m":"CP1","x0":40.9,"y0":44.4,"x1":41.1,"y1":44.6,"zb":4.35,"zt":8.55},{"id":3368506,"m":"CP1","x0":31.4,"y0":39.4,"x1":31.6,"y1":39.6,"zb":4.35,"zt":8.55},{"id":3368507,"m":"CP2","x0":42.4,"y0":29.9,"x1":42.6,"y1":30.2,"zb":4.35,"zt":8.55},{"id":3368510,"m":"CP2","x0":42.4,"y0":28.1,"x1":42.6,"y1":28.4,"zb":4.35,"zt":8.55},{"id":3368511,"m":"CP1","x0":20.1,"y0":46.4,"x1":20.3,"y1":46.6,"zb":-0.15,"zt":2.85},{"id":3368513,"m":"CP1","x0":20.1,"y0":44.6,"x1":20.3,"y1":44.8,"zb":-0.25,"zt":2.85},{"id":3368514,"m":"CP1","x0":20.1,"y0":40.6,"x1":20.3,"y1":40.8,"zb":-1.0,"zt":2.85},{"id":3371085,"m":"CP2","x0":41.75,"y0":44.4,"x1":42.05,"y1":44.6,"zb":3.7,"zt":4.35},{"id":3371088,"m":"CP2","x0":41.75,"y0":39.4,"x1":42.05,"y1":39.6,"zb":3.7,"zt":4.35},{"id":3371089,"m":"CP1","x0":42.4,"y0":44.4,"x1":42.6,"y1":44.6,"zb":3.7,"zt":4.35},{"id":3375367,"m":"CL1","x0":34.3,"y0":36.8,"x1":34.6,"y1":37.1,"zb":-2.3,"zt":-0.05,"L":"bl","leg":0.2},{"id":3375378,"m":"CL1","x0":34.3,"y0":36.8,"x1":34.6,"y1":37.1,"zb":-0.05,"zt":4.35,"L":"bl","leg":0.2},{"id":3375388,"m":"CL1","x0":34.3,"y0":31.7,"x1":34.6,"y1":32.0,"zb":-2.3,"zt":-0.05,"L":"tl","leg":0.2},{"id":3375399,"m":"CL1","x0":34.3,"y0":31.7,"x1":34.6,"y1":32.0,"zb":-0.05,"zt":4.35,"L":"tl","leg":0.2},{"id":3382581,"m":"C4","x0":46.375,"y0":39.875,"x1":46.625,"y1":40.125,"zb":-0.05,"zt":3.7,"R":1}],"beams":[{"id":3367228,"m":"GB1","w":0.2,"d":0.4,"p0":[20.1,46.501,-0.15],"p1":[34.5,46.501,-0.15],"len":14.4,"zt":-0.15,"zt2":-0.15},{"id":3367234,"m":"GBC-1","w":0.2,"d":0.4,"p0":[18.9454,45.588,-1.0],"p1":[20.2,45.588,-1.0],"len":1.25,"zt":-1.0,"zt2":-1.0},{"id":3367240,"m":"GB2","w":0.2,"d":0.5,"p0":[34.4,44.501,-0.05],"p1":[39.601,44.501,-0.05],"len":5.2,"zt":-0.05,"zt2":-0.05},{"id":3367246,"m":"GB10","w":0.2,"d":0.45,"p0":[43.0,44.501,-0.05],"p1":[47.0,44.501,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3367250,"m":"GB2","w":0.2,"d":0.5,"p0":[25.399,43.501,-0.05],"p1":[29.6,43.501,-0.05],"len":4.2,"zt":-0.05,"zt2":-0.05},{"id":3367252,"m":"GB2","w":0.2,"d":0.5,"p0":[29.5,43.501,-0.05],"p1":[34.6,43.501,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3367256,"m":"GB3","w":0.2,"d":0.3,"p0":[22.499,43.301,-0.05],"p1":[25.499,43.301,-0.05],"len":3.0,"zt":-0.05,"zt2":-0.05},{"id":3367258,"m":"GB3","w":0.2,"d":0.3,"p0":[22.398,42.901,-0.05],"p1":[25.499,42.901,-0.05],"len":3.1,"zt":-0.05,"zt2":-0.05},{"id":3367260,"m":"GB1","w":0.2,"d":0.4,"p0":[39.501,42.0,-0.05],"p1":[43.001,42.0,-0.05],"len":3.5,"zt":-0.05,"zt2":-0.05},{"id":3367262,"m":"GB1","w":0.2,"d":0.4,"p0":[43.001,42.0,-0.05],"p1":[46.501,42.0,-0.05],"len":3.5,"zt":-0.05,"zt2":-0.05},{"id":3367264,"m":"GBC-1","w":0.2,"d":0.4,"p0":[18.8773,41.801,-1.0],"p1":[20.2,41.801,-1.0],"len":1.32,"zt":-1.0,"zt2":-1.0},{"id":3367270,"m":"GB3","w":0.2,"d":0.3,"p0":[34.5,41.601,-0.05],"p1":[37.101,41.601,-0.05],"len":2.6,"zt":-0.05,"zt2":-0.05},{"id":3367272,"m":"GB4","w":0.2,"d":0.4,"p0":[37.101,40.801,-0.05],"p1":[39.501,40.801,-0.05],"len":2.4,"zt":-0.05,"zt2":-0.05},{"id":3367274,"m":"GB3","w":0.2,"d":0.3,"p0":[20.1,40.701,-1.0],"p1":[21.399,40.701,-1.0],"len":1.3,"zt":-1.0,"zt2":-1.0},{"id":3367276,"m":"GB4","w":0.2,"d":0.4,"p0":[25.499,40.701,-0.05],"p1":[29.5,40.701,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3367282,"m":"GB1","w":0.2,"d":0.4,"p0":[22.499,39.5,-0.05],"p1":[25.45,39.5,-0.05],"len":2.95,"zt":-0.05,"zt2":-0.05},{"id":3367284,"m":"GB1","w":0.2,"d":0.4,"p0":[25.45,39.5,-0.85],"p1":[29.55,39.5,-0.85],"len":4.1,"zt":-0.85,"zt2":-0.85},{"id":3367292,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,39.5,-0.05],"p1":[39.601,39.5,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3367294,"m":"GB2","w":0.2,"d":0.5,"p0":[39.45,39.5,-0.05],"p1":[43.101,39.5,-0.05],"len":3.65,"zt":-0.05,"zt2":-0.05},{"id":3367296,"m":"GB3","w":0.2,"d":0.3,"p0":[38.701,39.001,-0.05],"p1":[39.501,39.001,-0.05],"len":0.8,"zt":-0.05,"zt2":-0.05},{"id":3367304,"m":"GB8","w":0.2,"d":0.35,"p0":[41.001,38.001,-0.15],"p1":[46.501,38.001,-0.15],"len":5.5,"zt":-0.15,"zt2":-0.15},{"id":3367306,"m":"GB8C","w":0.2,"d":0.35,"p0":[46.501,38.001,-0.15],"p1":[48.601,38.001,-0.15],"len":2.1,"zt":-0.15,"zt2":-0.15},{"id":3367318,"m":"GB4","w":0.2,"d":0.4,"p0":[34.5,35.267,-0.05],"p1":[39.501,35.267,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3367320,"m":"GB3","w":0.2,"d":0.3,"p0":[29.4,34.7,-0.15],"p1":[31.5,34.7,-0.15],"len":2.1,"zt":-0.15,"zt2":-0.15},{"id":3367322,"m":"GB3","w":0.2,"d":0.3,"p0":[31.5,33.9,-0.05],"p1":[34.5,33.9,-0.05],"len":3.0,"zt":-0.05,"zt2":-0.05},{"id":3367324,"m":"GB4","w":0.2,"d":0.4,"p0":[34.5,33.534,-0.05],"p1":[39.501,33.534,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3367326,"m":"GB3","w":0.2,"d":0.3,"p0":[31.5,32.4,-0.05],"p1":[34.5,32.4,-0.05],"len":3.0,"zt":-0.05,"zt2":-0.05},{"id":3367334,"m":"GB1","w":0.2,"d":0.4,"p0":[29.5,29.8,-0.05],"p1":[34.5,29.8,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3367336,"m":"GB1","w":0.2,"d":0.4,"p0":[34.5,29.8,-0.05],"p1":[39.501,29.8,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3367344,"m":"GB1","w":0.2,"d":0.4,"p0":[22.399,27.8,-0.85],"p1":[25.45,27.8,-0.85],"len":3.05,"zt":-0.85,"zt2":-0.85},{"id":3367348,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,27.8,-0.05],"p1":[39.601,27.8,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3367350,"m":"GB3","w":0.2,"d":0.3,"p0":[19.799,41.801,-1.0],"p1":[19.799,45.588,-1.0],"len":3.79,"zt":-1.0,"zt2":-1.0},{"id":3367357,"m":"GB1","w":0.2,"d":0.4,"p0":[22.499,43.301,-0.05],"p1":[22.499,44.602,-0.05],"len":1.3,"zt":-0.05,"zt2":-0.05},{"id":3367359,"m":"GB2","w":0.2,"d":0.5,"p0":[22.499,39.4,-0.05],"p1":[22.499,43.401,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3367361,"m":"GB2","w":0.2,"d":0.5,"p0":[22.499,27.7,-0.9],"p1":[22.499,39.551,-0.9],"len":11.85,"zt":-0.9,"zt2":-0.9},{"id":3367369,"m":"GB2","w":0.2,"d":0.5,"p0":[25.499,39.551,-0.05],"p1":[25.499,43.5,-0.05],"len":3.95,"zt":-0.05,"zt2":-0.05},{"id":3367371,"m":"GB2","w":0.2,"d":0.5,"p0":[25.499,27.8,-0.9],"p1":[25.499,39.551,-0.9],"len":11.75,"zt":-0.9,"zt2":-0.9},{"id":3367375,"m":"GB3","w":0.2,"d":0.3,"p0":[28.7,39.5,-0.85],"p1":[28.7,40.701,-0.85],"len":1.2,"zt":-0.85,"zt2":-0.85},{"id":3367381,"m":"GB5","w":0.2,"d":0.85,"p0":[29.5,37.05,-0.15],"p1":[29.5,39.5,-0.15],"len":2.45,"zt":-0.15,"zt2":-0.15},{"id":3367386,"m":"GB3","w":0.2,"d":0.3,"p0":[30.799,38.35,-0.05],"p1":[30.799,39.5,-0.05],"len":1.15,"zt":-0.05,"zt2":-0.05},{"id":3367388,"m":"GB5","w":0.2,"d":0.85,"p0":[31.5,31.8,-0.05],"p1":[31.5,37.001,-0.05],"len":5.2,"zt":-0.05,"zt2":-0.05},{"id":3367392,"m":"GB4","w":0.2,"d":0.4,"p0":[31.763,39.5,-0.05],"p1":[31.763,43.501,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3367394,"m":"GB4","w":0.2,"d":0.4,"p0":[34.025,39.5,-0.05],"p1":[34.025,43.501,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3367396,"m":"GB3","w":0.2,"d":0.3,"p0":[34.1,27.8,-0.05],"p1":[34.1,29.8,-0.05],"len":2.0,"zt":-0.05,"zt2":-0.05},{"id":3367400,"m":"GB1","w":0.2,"d":0.4,"p0":[34.5,39.55,-0.05],"p1":[34.5,43.45,-0.05],"len":3.9,"zt":-0.05,"zt2":-0.05},{"id":3367402,"m":"GB1","w":0.2,"d":0.4,"p0":[34.5,36.95,-0.05],"p1":[34.5,39.55,-0.05],"len":2.6,"zt":-0.05,"zt2":-0.05},{"id":3367404,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,31.801,-0.05],"p1":[34.5,37.001,-0.05],"len":5.2,"zt":-0.05,"zt2":-0.05},{"id":3367414,"m":"GB12","w":0.2,"d":0.5,"p0":[37.101,39.5,-0.05],"p1":[37.101,44.602,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3367420,"m":"GB3","w":0.2,"d":0.3,"p0":[38.701,36.95,-0.05],"p1":[38.701,39.5,-0.05],"len":2.55,"zt":-0.05,"zt2":-0.05},{"id":3367422,"m":"GB3","w":0.2,"d":0.3,"p0":[39.101,40.801,-0.05],"p1":[39.101,44.501,-0.05],"len":3.7,"zt":-0.05,"zt2":-0.05},{"id":3367430,"m":"GB2","w":0.2,"d":0.5,"p0":[39.501,36.8,-0.05],"p1":[39.501,39.5,-0.05],"len":2.7,"zt":-0.05,"zt2":-0.05},{"id":3367440,"m":"GBC-1","w":0.2,"d":0.4,"p0":[39.501,26.615,-0.85],"p1":[39.501,27.85,-0.85],"len":1.24,"zt":-0.85,"zt2":-0.85},{"id":3367442,"m":"GB8","w":0.2,"d":0.35,"p0":[41.001,36.95,-0.15],"p1":[41.001,39.5,-0.15],"len":2.55,"zt":-0.15,"zt2":-0.15},{"id":3367446,"m":"GB8","w":0.2,"d":0.35,"p0":[41.001,31.851,-0.15],"p1":[41.001,36.95,-0.15],"len":5.1,"zt":-0.15,"zt2":-0.15},{"id":3367448,"m":"GB8","w":0.2,"d":0.35,"p0":[41.001,28.25,-0.15],"p1":[41.001,31.851,-0.15],"len":3.6,"zt":-0.15,"zt2":-0.15},{"id":3367450,"m":"GB11","w":0.2,"d":0.5,"p0":[43.001,39.6,-0.05],"p1":[43.001,44.602,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3367456,"m":"GB3","w":0.2,"d":0.3,"p0":[43.601,42.0,-0.05],"p1":[43.601,44.501,-0.05],"len":2.5,"zt":-0.05,"zt2":-0.05},{"id":3367458,"m":"GB9","w":0.25,"d":0.4,"p0":[46.501,39.875,-0.05],"p1":[46.501,44.501,-0.05],"len":4.63,"zt":-0.05,"zt2":-0.05},{"id":3367462,"m":"GB8","w":0.2,"d":0.35,"p0":[48.501,40.0,-0.15],"p1":[48.501,44.601,-0.15],"len":4.6,"zt":-0.15,"zt2":-0.15},{"id":3367464,"m":"GB8","w":0.2,"d":0.35,"p0":[48.501,38.001,-0.15],"p1":[48.501,40.0,-0.15],"len":2.0,"zt":-0.15,"zt2":-0.15},{"id":3367466,"m":"GB1","w":0.2,"d":0.4,"p0":[18.0944,26.715,-0.85],"p1":[39.501,26.715,-0.85],"len":21.41,"zt":-0.85,"zt2":-0.85},{"id":3367470,"m":"GB2","w":0.2,"d":0.5,"p0":[20.2,39.5,-1.04],"p1":[19.67,27.8,-1.0753],"len":11.71,"zt":-1.04,"zt2":-1.0753},{"id":3367472,"m":"GB2C","w":0.2,"d":0.5,"p0":[19.67,27.8,-0.85],"p1":[19.62,26.715,-0.85],"len":1.09,"zt":-0.85,"zt2":-0.85},{"id":3367474,"m":"GB2C","w":0.2,"d":0.5,"p0":[22.5,26.615,-0.85],"p1":[22.5,27.8,-0.85],"len":1.19,"zt":-0.85,"zt2":-0.85},{"id":3367476,"m":"GBC-1","w":0.2,"d":0.4,"p0":[29.5,26.715,-0.85],"p1":[29.5,27.8,-0.85],"len":1.08,"zt":-0.85,"zt2":-0.85},{"id":3367815,"m":"MFC-1","w":0.2,"d":0.3,"p0":[19.2261,46.501,1.0],"p1":[20.301,46.501,1.0],"len":1.07,"zt":1.0,"zt2":1.0},{"id":3367816,"m":"MFC-1","w":0.2,"d":0.3,"p0":[19.1639,44.701,1.0],"p1":[20.301,44.701,1.0],"len":1.14,"zt":1.0,"zt2":1.0},{"id":3367818,"m":"MF3","w":0.2,"d":0.475,"p0":[25.401,44.501,3.25],"p1":[29.501,44.501,3.25],"len":4.1,"zt":3.25,"zt2":3.25},{"id":3367819,"m":"B1","w":0.2,"d":1.05,"p0":[29.401,44.501,4.35],"p1":[34.601,44.501,4.35],"len":5.2,"zt":4.35,"zt2":4.35},{"id":3367826,"m":"RB1C","w":0.2,"d":0.45,"p0":[47.1,44.501,3.7],"p1":[48.601,44.501,3.7],"len":1.5,"zt":3.7,"zt2":3.7},{"id":3367831,"m":"MF9","w":0.3,"d":0.45,"p0":[29.4,43.45,3.45],"p1":[34.601,43.45,3.45],"len":5.2,"zt":3.45,"zt2":3.45},{"id":3367832,"m":"B14","w":0.2,"d":0.4,"p0":[34.6,43.4,4.35],"p1":[36.5148,43.4,4.4111],"len":1.92,"zt":4.4107,"zt2":4.35},{"id":3367836,"m":"RB4","w":0.2,"d":0.45,"p0":[43.001,42.2,3.7],"p1":[46.501,42.2,3.7],"len":3.5,"zt":3.7,"zt2":3.7},{"id":3367837,"m":"B14","w":0.2,"d":0.4,"p0":[36.402,41.701,4.35],"p1":[39.402,41.701,4.35],"len":3.0,"zt":4.35,"zt2":4.35},{"id":3367839,"m":"B14","w":0.2,"d":0.4,"p0":[34.501,41.001,4.35],"p1":[36.502,41.001,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3367841,"m":"MF2","w":0.2,"d":0.3,"p0":[20.101,40.701,2.85],"p1":[21.401,40.701,2.85],"len":1.3,"zt":2.85,"zt2":2.85},{"id":3367842,"m":"RB2","w":0.25,"d":0.45,"p0":[43.001,40.0,3.7],"p1":[46.626,40.0,3.7],"len":3.62,"zt":3.7,"zt2":3.7},{"id":3367856,"m":"B2","w":0.2,"d":0.5,"p0":[36.502,37.5,4.35],"p1":[39.451,37.5,4.35],"len":2.95,"zt":4.35,"zt2":4.35},{"id":3367858,"m":"B9","w":0.2,"d":0.55,"p0":[39.451,37.5,4.35],"p1":[41.002,37.5,4.35],"len":1.55,"zt":4.35,"zt2":4.35},{"id":3367868,"m":"MF11C","w":0.3,"d":0.45,"p0":[23.801,36.575,3.25],"p1":[25.451,36.575,3.25],"len":1.65,"zt":3.25,"zt2":3.25},{"id":3367869,"m":"MF11","w":0.3,"d":0.45,"p0":[25.451,36.575,3.25],"p1":[27.451,36.575,3.25],"len":2.0,"zt":3.25,"zt2":3.25},{"id":3367876,"m":"MF11C","w":0.3,"d":0.45,"p0":[23.801,33.65,3.25],"p1":[25.451,33.65,3.25],"len":1.65,"zt":3.25,"zt2":3.25},{"id":3367877,"m":"MF11","w":0.3,"d":0.45,"p0":[25.451,33.65,3.25],"p1":[27.451,33.65,3.25],"len":2.0,"zt":3.25,"zt2":3.25},{"id":3367886,"m":"B7","w":0.2,"d":0.4,"p0":[39.451,31.8,4.35],"p1":[41.002,31.8,4.35],"len":1.55,"zt":4.35,"zt2":4.35},{"id":3367888,"m":"MF11C","w":0.3,"d":0.45,"p0":[23.801,30.725,3.25],"p1":[25.451,30.725,3.25],"len":1.65,"zt":3.25,"zt2":3.25},{"id":3367889,"m":"MF11","w":0.3,"d":0.45,"p0":[25.451,30.725,3.25],"p1":[27.451,30.725,3.25],"len":2.0,"zt":3.25,"zt2":3.25},{"id":3367900,"m":"B14","w":0.2,"d":0.4,"p0":[34.501,28.4,4.35],"p1":[36.001,28.4,4.35],"len":1.5,"zt":4.35,"zt2":4.35},{"id":3367902,"m":"B15","w":0.3,"d":0.3,"p0":[42.301,28.251,4.35],"p1":[47.102,28.251,4.35],"len":4.8,"zt":4.35,"zt2":4.35},{"id":3367904,"m":"B14","w":0.2,"d":0.4,"p0":[39.451,28.2,4.35],"p1":[42.301,28.2,4.35],"len":2.85,"zt":4.35,"zt2":4.35},{"id":3367918,"m":"MF12","w":0.3,"d":0.45,"p0":[23.951,36.575,3.25],"p1":[23.951,39.5,3.25],"len":2.92,"zt":3.25,"zt2":3.25},{"id":3367919,"m":"MF12","w":0.3,"d":0.45,"p0":[23.951,33.65,3.25],"p1":[23.951,36.575,3.25],"len":2.92,"zt":3.25,"zt2":3.25},{"id":3367920,"m":"MF12","w":0.3,"d":0.45,"p0":[23.951,30.725,3.25],"p1":[23.951,33.65,3.25],"len":2.92,"zt":3.25,"zt2":3.25},{"id":3367921,"m":"MF12","w":0.3,"d":0.45,"p0":[23.951,27.8,3.25],"p1":[23.951,30.725,3.25],"len":2.92,"zt":3.25,"zt2":3.25},{"id":3367932,"m":"MF5","w":0.2,"d":0.4,"p0":[28.501,39.401,3.25],"p1":[28.501,43.501,3.25],"len":4.1,"zt":3.25,"zt2":3.25},{"id":3367939,"m":"B2","w":0.2,"d":0.5,"p0":[29.501,29.2,4.35],"p1":[29.501,31.8,4.35],"len":2.6,"zt":4.35,"zt2":4.35},{"id":3367943,"m":"B14","w":0.2,"d":0.4,"p0":[31.901,31.8,4.35],"p1":[31.901,33.8,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3367961,"m":"B7","w":0.2,"d":0.4,"p0":[36.001,31.8,4.35],"p1":[36.001,33.8,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3367963,"m":"B7","w":0.2,"d":0.4,"p0":[36.001,30.102,4.35],"p1":[36.001,31.8,4.35],"len":1.7,"zt":4.35,"zt2":4.35},{"id":3367967,"m":"B2","w":0.2,"d":0.5,"p0":[36.051,36.95,4.35],"p1":[36.051,39.5,4.35],"len":2.55,"zt":4.35,"zt2":4.35},{"id":3367969,"m":"B2","w":0.2,"d":0.5,"p0":[36.051,33.8,4.35],"p1":[36.051,36.95,4.35],"len":3.15,"zt":4.35,"zt2":4.35},{"id":3367979,"m":"B2","w":0.2,"d":0.5,"p0":[36.502,33.8,4.35],"p1":[36.502,36.95,4.35],"len":3.15,"zt":4.35,"zt2":4.35},{"id":3367993,"m":"B2","w":0.2,"d":0.5,"p0":[41.002,39.5,4.35],"p1":[41.002,44.602,4.35],"len":5.1,"zt":4.35,"zt2":4.35},{"id":3367997,"m":"B13","w":0.2,"d":0.55,"p0":[41.002,33.8,4.35],"p1":[41.002,36.95,4.35],"len":3.15,"zt":4.35,"zt2":4.35},{"id":3368003,"m":"B14","w":0.2,"d":0.4,"p0":[41.951,39.5,4.35],"p1":[41.951,44.501,4.35],"len":5.0,"zt":4.35,"zt2":4.35},{"id":3368004,"m":"B12","w":0.2,"d":0.45,"p0":[41.951,33.8,4.35],"p1":[41.951,37.5,4.35],"len":3.7,"zt":4.35,"zt2":4.35},{"id":3368006,"m":"B12","w":0.2,"d":0.45,"p0":[41.951,30.101,4.35],"p1":[41.951,33.8,4.35],"len":3.7,"zt":4.35,"zt2":4.35},{"id":3368036,"m":"RB5","w":0.2,"d":0.4,"p0":[39.451,37.5,8.55],"p1":[41.002,37.5,8.55],"len":1.55,"zt":8.55,"zt2":8.55},{"id":3368038,"m":"RB5","w":0.2,"d":0.4,"p0":[41.002,37.5,8.55],"p1":[42.602,37.5,8.55],"len":1.6,"zt":8.55,"zt2":8.55},{"id":3368060,"m":"RB13","w":0.2,"d":0.4,"p0":[41.002,30.101,8.55],"p1":[42.601,30.101,8.55],"len":1.6,"zt":8.55,"zt2":8.55},{"id":3368064,"m":"RB13","w":0.2,"d":0.4,"p0":[41.002,28.2,8.55],"p1":[42.601,28.2,8.55],"len":1.6,"zt":8.55,"zt2":8.55},{"id":3368072,"m":"RB13","w":0.2,"d":0.4,"p0":[28.501,39.401,8.55],"p1":[28.501,42.4,8.55],"len":3.0,"zt":8.55,"zt2":8.55},{"id":3368076,"m":"RB14","w":0.3,"d":0.3,"p0":[29.551,36.9,8.1],"p1":[29.551,39.6,8.1],"len":2.7,"zt":8.1,"zt2":8.1},{"id":3368078,"m":"RB9","w":0.2,"d":0.6,"p0":[31.002,37.0,8.55],"p1":[31.002,39.5,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3368092,"m":"RB13","w":0.2,"d":0.4,"p0":[36.102,37.001,8.55],"p1":[36.102,39.5,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3368094,"m":"RB13","w":0.2,"d":0.4,"p0":[36.501,37.001,8.55],"p1":[36.501,39.5,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3368098,"m":"RB5","w":0.2,"d":0.4,"p0":[36.948,27.8,8.55],"p1":[36.948,30.102,8.55],"len":2.3,"zt":8.55,"zt2":8.55},{"id":3368100,"m":"RB5","w":0.2,"d":0.4,"p0":[36.952,39.5,8.55],"p1":[36.952,43.4,8.55],"len":3.9,"zt":8.55,"zt2":8.55},{"id":3368102,"m":"RB5","w":0.2,"d":0.4,"p0":[36.952,37.001,8.55],"p1":[36.952,39.5,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3368104,"m":"RB5","w":0.2,"d":0.4,"p0":[36.952,33.8,8.55],"p1":[36.952,37.001,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3368106,"m":"RB5","w":0.2,"d":0.4,"p0":[36.952,30.102,8.55],"p1":[36.952,33.8,8.55],"len":3.7,"zt":8.55,"zt2":8.55},{"id":3368116,"m":"RB10","w":0.2,"d":0.5,"p0":[41.002,39.5,8.55],"p1":[41.002,44.602,8.55],"len":5.1,"zt":8.55,"zt2":8.55},{"id":3368126,"m":"RB13","w":0.2,"d":0.4,"p0":[42.501,37.401,8.55],"p1":[42.501,39.6,8.55],"len":2.2,"zt":8.55,"zt2":8.55},{"id":3370190,"m":"GB1","w":0.2,"d":0.4,"p0":[20.199,44.501,-0.25],"p1":[22.599,44.501,-0.25],"len":2.4,"zt":-0.25,"zt2":-0.25},{"id":3370192,"m":"GB9","w":0.25,"d":0.4,"p0":[43.001,40.0,-0.05],"p1":[46.5,40.0,-0.05],"len":3.5,"zt":-0.05,"zt2":-0.05},{"id":3370213,"m":"GB7","w":0.3,"d":0.4,"p0":[34.5,31.85,-0.05],"p1":[39.5,31.85,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3370216,"m":"GB1","w":0.2,"d":0.4,"p0":[25.45,27.8,-0.85],"p1":[29.5,27.8,-0.85],"len":4.05,"zt":-0.85,"zt2":-0.85},{"id":3370217,"m":"GB14","w":0.2,"d":0.9,"p0":[20.2,41.8,-0.25],"p1":[20.2,45.587,-0.25],"len":3.79,"zt":-0.25,"zt2":-0.25},{"id":3370234,"m":"GB5","w":0.2,"d":0.85,"p0":[29.5,34.7,-0.15],"p1":[29.5,37.06,-0.15],"len":2.36,"zt":-0.15,"zt2":-0.15},{"id":3370245,"m":"GB1","w":0.2,"d":0.4,"p0":[19.05,45.587,-1.0],"p1":[18.773,39.513,-1.0],"len":6.08,"zt":-1.0,"zt2":-1.0},{"id":3370246,"m":"GB14C","w":0.2,"d":0.9,"p0":[20.2,45.587,-0.25],"p1":[20.2,46.601,-0.25],"len":1.01,"zt":-0.25,"zt2":-0.25},{"id":3370247,"m":"GB4","w":0.2,"d":0.4,"p0":[20.2,39.5,-1.0],"p1":[20.2,41.8,-1.0],"len":2.3,"zt":-1.0,"zt2":-1.0},{"id":3370248,"m":"GB4","w":0.2,"d":0.4,"p0":[29.5,31.8,-0.75],"p1":[29.5,34.7,-0.75],"len":2.9,"zt":-0.75,"zt2":-0.75},{"id":3370249,"m":"GB1","w":0.2,"d":0.4,"p0":[20.199,45.588,-0.15],"p1":[34.601,45.588,-0.15],"len":14.4,"zt":-0.15,"zt2":-0.15},{"id":3370250,"m":"GB1","w":0.2,"d":0.4,"p0":[22.499,44.501,-0.15],"p1":[25.499,44.501,-0.15],"len":3.0,"zt":-0.15,"zt2":-0.15},{"id":3370252,"m":"GB3","w":0.2,"d":0.3,"p0":[20.199,41.801,-0.25],"p1":[22.499,41.801,-0.25],"len":2.3,"zt":-0.25,"zt2":-0.25},{"id":3370253,"m":"GB9C","w":0.25,"d":0.35,"p0":[46.5,40.0,-0.15],"p1":[48.601,40.0,-0.15],"len":2.1,"zt":-0.15,"zt2":-0.15},{"id":3370254,"m":"GB2","w":0.2,"d":0.5,"p0":[29.4,39.5,-0.05],"p1":[34.5,39.5,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3370256,"m":"GB7C","w":0.3,"d":0.35,"p0":[39.501,36.95,-0.15],"p1":[41.101,36.95,-0.15],"len":1.6,"zt":-0.15,"zt2":-0.15},{"id":3370257,"m":"GB7C","w":0.3,"d":0.35,"p0":[39.5,31.85,-0.15],"p1":[41.101,31.85,-0.15],"len":1.6,"zt":-0.15,"zt2":-0.15},{"id":3370258,"m":"GB5","w":0.2,"d":0.85,"p0":[29.501,31.8,-0.05],"p1":[34.45,31.8,-0.05],"len":4.95,"zt":-0.05,"zt2":-0.05},{"id":3370260,"m":"GB2","w":0.2,"d":0.5,"p0":[29.5,27.8,-0.05],"p1":[34.5,27.8,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3370266,"m":"GBC-1","w":0.2,"d":0.4,"p0":[34.5,26.717,-0.85],"p1":[34.5,27.78,-0.85],"len":1.06,"zt":-0.85,"zt2":-0.85},{"id":3370267,"m":"GB11C","w":0.2,"d":0.35,"p0":[43.001,38.001,-0.15],"p1":[43.001,39.5,-0.15],"len":1.5,"zt":-0.15,"zt2":-0.15},{"id":3370268,"m":"GB9C","w":0.25,"d":0.35,"p0":[46.501,37.901,-0.15],"p1":[46.501,40.001,-0.15],"len":2.1,"zt":-0.15,"zt2":-0.15},{"id":3370373,"m":"GBC-1","w":0.2,"d":0.4,"p0":[18.6677,39.5,-1.0],"p1":[20.2,39.5,-1.0],"len":1.53,"zt":-1.0,"zt2":-1.0},{"id":3370943,"m":"MF2","w":0.2,"d":0.3,"p0":[20.2,44.5,2.85],"p1":[22.5,44.5,2.85],"len":2.3,"zt":2.85,"zt2":2.85},{"id":3370944,"m":"MF3","w":0.2,"d":0.475,"p0":[22.5,44.5,3.25],"p1":[25.5,44.5,3.25],"len":3.0,"zt":3.25,"zt2":3.25},{"id":3370946,"m":"B1","w":0.2,"d":1.05,"p0":[29.5,39.5,4.35],"p1":[34.601,39.5,4.35],"len":5.1,"zt":4.35,"zt2":4.35},{"id":3370948,"m":"BST1","w":0.2,"d":0.45,"p0":[29.5,37.0,2.15],"p1":[29.5,39.5,2.15],"len":2.5,"zt":2.15,"zt2":2.15},{"id":3370949,"m":"B2","w":0.2,"d":0.5,"p0":[29.5,31.8,4.35],"p1":[29.5,37.0,4.35],"len":5.2,"zt":4.35,"zt2":4.35},{"id":3370951,"m":"MF1","w":0.2,"d":0.3,"p0":[19.33,46.5,1.0],"p1":[19.26,44.7,1.0],"len":1.8,"zt":1.0,"zt2":1.0},{"id":3370983,"m":"MF2","w":0.2,"d":0.3,"p0":[22.5,42.901,3.25],"p1":[25.501,42.901,3.25],"len":3.0,"zt":3.25,"zt2":3.25},{"id":3370986,"m":"B8","w":0.2,"d":0.7,"p0":[34.5,36.95,4.35],"p1":[34.5,39.5,4.35],"len":2.55,"zt":4.35,"zt2":4.35},{"id":3371062,"m":"RB1","w":0.2,"d":0.45,"p0":[39.5,44.5,3.7],"p1":[43.0,44.5,3.7],"len":3.5,"zt":3.7,"zt2":3.7},{"id":3371065,"m":"RB1","w":0.2,"d":0.45,"p0":[39.5,39.5,3.7],"p1":[43.0,39.5,3.7],"len":3.5,"zt":3.7,"zt2":3.7},{"id":3371069,"m":"MF10","w":0.3,"d":0.5,"p0":[29.5,31.8,3.25],"p1":[29.5,39.5,3.25],"len":7.7,"zt":3.25,"zt2":3.25},{"id":3371072,"m":"MF10","w":0.3,"d":0.5,"p0":[29.5,29.3,3.25],"p1":[29.5,31.8,3.25],"len":2.5,"zt":3.25,"zt2":3.25},{"id":3371075,"m":"MF2","w":0.2,"d":0.3,"p0":[27.45,29.4,3.25],"p1":[29.5,29.4,3.25],"len":2.05,"zt":3.25,"zt2":3.25},{"id":3371079,"m":"MF2","w":0.2,"d":0.3,"p0":[28.55,27.8,3.25],"p1":[28.55,29.4,3.25],"len":1.6,"zt":3.25,"zt2":3.25},{"id":3371082,"m":"MF1","w":0.2,"d":0.3,"p0":[20.2,44.7,1.0],"p1":[20.2,46.5,1.0],"len":1.8,"zt":1.0,"zt2":1.0},{"id":3371338,"m":"RB10","w":0.2,"d":0.5,"p0":[31.5,39.5,8.55],"p1":[34.601,39.5,8.55],"len":3.1,"zt":8.55,"zt2":8.55},{"id":3371340,"m":"RB5","w":0.2,"d":0.4,"p0":[28.401,37.0,8.55],"p1":[29.55,37.0,8.55],"len":1.15,"zt":8.55,"zt2":8.55},{"id":3371342,"m":"RB10","w":0.2,"d":0.5,"p0":[31.5,37.0,8.55],"p1":[34.601,37.0,8.55],"len":3.1,"zt":8.55,"zt2":8.55},{"id":3371344,"m":"RB9","w":0.2,"d":0.6,"p0":[29.55,37.0,8.55],"p1":[31.601,37.0,8.55],"len":2.05,"zt":8.55,"zt2":8.55},{"id":3371973,"m":"GB1C","w":0.2,"d":0.4,"p0":[18.6539,37.001,-1.143],"p1":[20.1166,37.001,-1.0455],"len":1.47,"zt":-1.0473,"zt2":-1.1361},{"id":3371977,"m":"GB1C","w":0.2,"d":0.4,"p0":[18.4168,31.8,-1.1588],"p1":[19.8766,31.8,-1.0615],"len":1.46,"zt":-1.0633,"zt2":-1.1519},{"id":3371978,"m":"GB1C","w":0.2,"d":0.4,"p0":[18.1344,27.8,-0.85],"p1":[19.67,27.8,-0.85],"len":1.54,"zt":-0.85,"zt2":-0.85},{"id":3371984,"m":"GB1C","w":0.2,"d":0.4,"p0":[25.499,45.59,-0.15],"p1":[25.499,46.501,-0.15],"len":0.91,"zt":-0.15,"zt2":-0.15},{"id":3371988,"m":"GB2C","w":0.2,"d":0.5,"p0":[25.5,26.615,-0.85],"p1":[25.5,27.8,-0.85],"len":1.19,"zt":-0.85,"zt2":-0.85},{"id":3371989,"m":"GB1C","w":0.2,"d":0.4,"p0":[29.5,45.59,-0.15],"p1":[29.5,46.501,-0.15],"len":0.91,"zt":-0.15,"zt2":-0.15},{"id":3371990,"m":"GB2C","w":0.2,"d":0.5,"p0":[34.5,45.59,-0.15],"p1":[34.5,46.601,-0.15],"len":1.01,"zt":-0.15,"zt2":-0.15},{"id":3372007,"m":"GB1","w":0.2,"d":0.4,"p0":[18.773,39.513,-1.1351],"p1":[18.239,27.8,-1.1707],"len":11.73,"zt":-1.1351,"zt2":-1.1707},{"id":3372008,"m":"GB1","w":0.2,"d":0.4,"p0":[29.5,43.501,-0.15],"p1":[29.5,45.59,-0.15],"len":2.09,"zt":-0.15,"zt2":-0.15},{"id":3372012,"m":"GB1","w":0.2,"d":0.4,"p0":[25.499,43.51,-0.15],"p1":[25.499,45.59,-0.15],"len":2.08,"zt":-0.15,"zt2":-0.15},{"id":3372015,"m":"GB1","w":0.2,"d":0.4,"p0":[19.67,27.8,-0.85],"p1":[22.549,27.8,-0.85],"len":2.88,"zt":-0.85,"zt2":-0.85},{"id":3372016,"m":"GB1C","w":0.2,"d":0.4,"p0":[18.239,27.8,-0.85],"p1":[18.19,26.715,-0.85],"len":1.09,"zt":-0.85,"zt2":-0.85},{"id":3372017,"m":"GB1C","w":0.2,"d":0.4,"p0":[19.096,46.6,-1.0],"p1":[19.05,45.587,-1.0],"len":1.01,"zt":-1.0,"zt2":-1.0},{"id":3372018,"m":"B2","w":0.2,"d":0.5,"p0":[34.501,44.501,4.45],"p1":[39.5,44.501,4.45],"len":5.0,"zt":4.45,"zt2":4.45},{"id":3372020,"m":"B14","w":0.2,"d":0.4,"p0":[36.4912,43.901,4.4289],"p1":[39.402,43.901,4.35],"len":2.91,"zt":4.4286,"zt2":4.35},{"id":3372022,"m":"B2","w":0.2,"d":0.5,"p0":[34.5,39.5,4.35],"p1":[39.5,39.5,4.35],"len":5.0,"zt":4.35,"zt2":4.35},{"id":3372026,"m":"B9C","w":0.2,"d":0.55,"p0":[41.002,37.5,4.35],"p1":[42.601,37.5,4.35],"len":1.6,"zt":4.35,"zt2":4.35},{"id":3372028,"m":"B10C","w":0.2,"d":0.5,"p0":[28.401,37.001,4.35],"p1":[29.5,37.001,4.35],"len":1.1,"zt":4.35,"zt2":4.35},{"id":3372036,"m":"B6C","w":0.2,"d":0.5,"p0":[28.401,31.8,4.35],"p1":[29.5,31.8,4.35],"len":1.1,"zt":4.35,"zt2":4.35},{"id":3372038,"m":"B7C","w":0.2,"d":0.4,"p0":[28.401,29.3,4.35],"p1":[29.501,29.3,4.35],"len":1.1,"zt":4.35,"zt2":4.35},{"id":3372043,"m":"B10","w":0.2,"d":0.5,"p0":[28.501,31.8,4.35],"p1":[28.501,37.001,4.35],"len":5.2,"zt":4.35,"zt2":4.35},{"id":3372045,"m":"B1C","w":0.2,"d":1.05,"p0":[29.501,43.3,4.35],"p1":[29.501,44.501,4.35],"len":1.2,"zt":4.35,"zt2":4.35},{"id":3372047,"m":"B1C","w":0.2,"d":1.05,"p0":[34.501,43.3,4.35],"p1":[34.501,44.501,4.35],"len":1.2,"zt":4.35,"zt2":4.35},{"id":3372049,"m":"B3","w":0.2,"d":0.5,"p0":[36.502,41.5869,4.3459],"p1":[36.502,44.5188,4.4506],"len":2.93,"zt":4.45,"zt2":4.35},{"id":3372051,"m":"B11C","w":0.3,"d":0.5,"p0":[42.452,28.1,4.35],"p1":[42.452,30.101,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3372053,"m":"B14","w":0.2,"d":0.4,"p0":[42.501,39.4,3.9],"p1":[42.501,44.602,3.9],"len":5.2,"zt":3.9,"zt2":3.9},{"id":3372054,"m":"B1","w":0.2,"d":1.05,"p0":[29.501,39.5,4.35],"p1":[29.501,43.45,4.35],"len":3.95,"zt":4.35,"zt2":4.35},{"id":3372058,"m":"B2","w":0.2,"d":0.5,"p0":[39.302,44.501,4.35],"p1":[42.051,44.501,4.35],"len":2.75,"zt":4.35,"zt2":4.35},{"id":3372062,"m":"B14","w":0.2,"d":0.4,"p0":[42.5,39.5,4.35],"p1":[43.001,39.5,4.35],"len":0.5,"zt":4.35,"zt2":4.35},{"id":3372064,"m":"B14","w":0.2,"d":0.4,"p0":[42.501,37.5,4.35],"p1":[42.501,39.5,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3372066,"m":"B10","w":0.2,"d":0.5,"p0":[29.5,37.001,4.35],"p1":[34.501,37.001,4.35],"len":5.0,"zt":4.35,"zt2":4.35},{"id":3372068,"m":"B10C","w":0.2,"d":0.5,"p0":[28.5,27.8,4.35],"p1":[29.5,27.8,4.35],"len":1.0,"zt":4.35,"zt2":4.35},{"id":3372070,"m":"B10","w":0.2,"d":0.5,"p0":[29.5,27.8,4.35],"p1":[34.5,27.8,4.35],"len":5.0,"zt":4.35,"zt2":4.35},{"id":3372078,"m":"B7","w":0.2,"d":0.4,"p0":[28.501,29.3,4.35],"p1":[28.501,31.8,4.35],"len":2.5,"zt":4.35,"zt2":4.35},{"id":3372080,"m":"B5C","w":0.3,"d":0.55,"p0":[39.45,36.95,4.35],"p1":[41.102,36.95,4.35],"len":1.65,"zt":4.35,"zt2":4.35},{"id":3372084,"m":"B2C","w":0.2,"d":0.5,"p0":[39.45,27.8,4.35],"p1":[42.452,27.8,4.35],"len":3.0,"zt":4.35,"zt2":4.35},{"id":3372086,"m":"B11","w":0.3,"d":0.5,"p0":[42.452,27.7,4.35],"p1":[42.452,28.2,4.35],"len":0.5,"zt":4.35,"zt2":4.35},{"id":3372092,"m":"RB5","w":0.2,"d":0.4,"p0":[28.401,33.8,8.55],"p1":[31.5,33.8,8.55],"len":3.1,"zt":8.55,"zt2":8.55},{"id":3372209,"m":"RB5C","w":0.2,"d":0.4,"p0":[34.501,43.3,8.55],"p1":[34.501,44.601,8.55],"len":1.3,"zt":8.55,"zt2":8.55},{"id":3372215,"m":"RB12","w":0.2,"d":0.4,"p0":[42.501,28.2,8.55],"p1":[42.501,30.2,8.55],"len":2.0,"zt":8.55,"zt2":8.55},{"id":3372223,"m":"RB12C","w":0.2,"d":0.4,"p0":[42.501,27.8,8.55],"p1":[42.501,28.2,8.55],"len":0.4,"zt":8.55,"zt2":8.55},{"id":3375475,"m":"GB1","w":0.2,"d":0.4,"p0":[20.09,37.001,-1.0473],"p1":[22.5244,37.001,-0.8985],"len":2.44,"zt":-0.9,"zt2":-1.0473},{"id":3375479,"m":"GB1","w":0.2,"d":0.4,"p0":[22.5,37.001,-0.9],"p1":[29.5,37.001,-0.9],"len":7.0,"zt":-0.9,"zt2":-0.9},{"id":3375482,"m":"GB1","w":0.2,"d":0.4,"p0":[19.85,31.8,-1.0633],"p1":[22.5246,31.8,-0.8985],"len":2.68,"zt":-0.9,"zt2":-1.0633},{"id":3375486,"m":"GB1","w":0.2,"d":0.4,"p0":[22.5,31.8,-0.9],"p1":[29.501,31.8,-0.9],"len":7.0,"zt":-0.9,"zt2":-0.9},{"id":3377109,"m":"GB1","w":0.2,"d":0.4,"p0":[39.45,44.5,-0.05],"p1":[43.0,44.5,-0.05],"len":3.55,"zt":-0.05,"zt2":-0.05},{"id":3377699,"m":"GB10C","w":0.2,"d":0.45,"p0":[47.0,44.501,-0.05],"p1":[48.601,44.501,-0.05],"len":1.6,"zt":-0.05,"zt2":-0.05},{"id":3381045,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,44.401,-0.15],"p1":[34.5,45.59,-0.15],"len":1.19,"zt":-0.15,"zt2":-0.15},{"id":3381050,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,43.45,-0.05],"p1":[34.5,44.501,-0.05],"len":1.05,"zt":-0.05,"zt2":-0.05},{"id":3381100,"m":"GB4","w":0.2,"d":0.4,"p0":[29.4,38.35,-0.05],"p1":[34.5,38.35,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3381106,"m":"GB3","w":0.2,"d":0.3,"p0":[21.399,39.5,-0.25],"p1":[21.399,41.801,-0.25],"len":2.3,"zt":-0.25,"zt2":-0.25},{"id":3381112,"m":"GB2","w":0.2,"d":0.5,"p0":[29.5,39.5,-0.05],"p1":[29.5,43.501,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3381118,"m":"GB2","w":0.2,"d":0.5,"p0":[39.501,39.5,-0.05],"p1":[39.501,44.5,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3381124,"m":"GB6","w":0.2,"d":0.95,"p0":[29.5,27.8,-0.05],"p1":[29.5,31.8,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3381131,"m":"GB2","w":0.2,"d":0.5,"p0":[34.5,27.78,-0.05],"p1":[34.5,31.85,-0.05],"len":4.07,"zt":-0.05,"zt2":-0.05},{"id":3381138,"m":"GB5","w":0.2,"d":0.85,"p0":[29.5,37.001,-0.05],"p1":[34.6,37.001,-0.05],"len":5.1,"zt":-0.05,"zt2":-0.05},{"id":3381144,"m":"GB7","w":0.3,"d":0.4,"p0":[34.5,36.95,-0.05],"p1":[39.501,36.95,-0.05],"len":5.0,"zt":-0.05,"zt2":-0.05},{"id":3381152,"m":"GB2","w":0.2,"d":0.5,"p0":[39.501,31.7,-0.05],"p1":[39.501,36.95,-0.05],"len":5.25,"zt":-0.05,"zt2":-0.05},{"id":3381157,"m":"GB2","w":0.2,"d":0.5,"p0":[39.501,27.85,-0.05],"p1":[39.501,31.85,-0.05],"len":4.0,"zt":-0.05,"zt2":-0.05},{"id":3381164,"m":"GB13","w":0.3,"d":0.35,"p0":[39.501,28.25,-0.15],"p1":[42.45,28.25,-0.15],"len":2.95,"zt":-0.15,"zt2":-0.15},{"id":3381169,"m":"GB13","w":0.3,"d":0.35,"p0":[42.45,28.25,-0.05],"p1":[47.102,28.25,-0.05],"len":4.65,"zt":-0.05,"zt2":-0.05},{"id":3381176,"m":"MF2","w":0.2,"d":0.3,"p0":[20.201,44.7,2.85],"p1":[20.201,46.602,2.85],"len":1.9,"zt":2.85,"zt2":2.85},{"id":3381179,"m":"MF2","w":0.2,"d":0.3,"p0":[20.201,40.601,2.85],"p1":[20.201,44.7,2.85],"len":4.1,"zt":2.85,"zt2":2.85},{"id":3381191,"m":"MF2","w":0.2,"d":0.3,"p0":[21.401,39.5,2.85],"p1":[21.401,42.901,2.85],"len":3.4,"zt":2.85,"zt2":2.85},{"id":3381201,"m":"MF2","w":0.2,"d":0.3,"p0":[20.201,42.901,2.85],"p1":[22.601,42.901,2.85],"len":2.4,"zt":2.85,"zt2":2.85},{"id":3381207,"m":"MF2","w":0.2,"d":0.3,"p0":[20.102,39.5,2.85],"p1":[22.501,39.5,2.85],"len":2.4,"zt":2.85,"zt2":2.85},{"id":3381219,"m":"MF3","w":0.2,"d":0.475,"p0":[22.501,42.801,3.25],"p1":[22.501,44.602,3.25],"len":1.8,"zt":3.25,"zt2":3.25},{"id":3381225,"m":"MF3","w":0.2,"d":0.475,"p0":[22.501,39.5,3.25],"p1":[22.501,42.9,3.25],"len":3.4,"zt":3.25,"zt2":3.25},{"id":3381235,"m":"MF3C","w":0.2,"d":0.475,"p0":[25.501,43.401,3.25],"p1":[25.501,44.501,3.25],"len":1.1,"zt":3.25,"zt2":3.25},{"id":3381241,"m":"MF3","w":0.2,"d":0.475,"p0":[25.501,39.702,3.25],"p1":[25.501,43.501,3.25],"len":3.8,"zt":3.25,"zt2":3.25},{"id":3381251,"m":"MF4","w":0.2,"d":0.4,"p0":[25.501,43.501,3.25],"p1":[29.4,43.501,3.25],"len":3.9,"zt":3.25,"zt2":3.25},{"id":3381260,"m":"MF6","w":0.2,"d":0.7,"p0":[22.501,39.5,3.25],"p1":[25.451,39.5,3.25],"len":2.95,"zt":3.25,"zt2":3.25},{"id":3381267,"m":"MF6","w":0.2,"d":0.7,"p0":[25.451,39.5,3.25],"p1":[29.5,39.5,3.25],"len":4.05,"zt":3.25,"zt2":3.25},{"id":3381275,"m":"B1","w":0.2,"d":1.05,"p0":[34.501,39.5,4.35],"p1":[34.501,43.45,4.35],"len":3.95,"zt":4.35,"zt2":4.35},{"id":3381281,"m":"B3","w":0.2,"d":0.5,"p0":[36.502,39.5,4.35],"p1":[36.502,41.701,4.35],"len":2.2,"zt":4.35,"zt2":4.35},{"id":3381288,"m":"B2","w":0.2,"d":0.5,"p0":[39.402,39.6,4.35],"p1":[39.402,44.5,4.35],"len":4.9,"zt":4.35,"zt2":4.35},{"id":3381295,"m":"RB3","w":0.2,"d":0.45,"p0":[43.001,39.401,3.7],"p1":[43.001,44.602,3.7],"len":5.2,"zt":3.7,"zt2":3.7},{"id":3381304,"m":"RB2","w":0.25,"d":0.45,"p0":[46.501,39.989,3.7],"p1":[46.501,44.501,3.7],"len":4.51,"zt":3.7,"zt2":3.7},{"id":3381312,"m":"RB1","w":0.2,"d":0.45,"p0":[43.001,44.501,3.7],"p1":[47.0,44.501,3.7],"len":4.0,"zt":3.7,"zt2":3.7},{"id":3381317,"m":"B14","w":0.2,"d":0.4,"p0":[41.9,44.501,4.35],"p1":[42.5,44.501,4.35],"len":0.6,"zt":4.35,"zt2":4.35},{"id":3381321,"m":"B14","w":0.2,"d":0.4,"p0":[42.5,44.501,4.35],"p1":[43.001,44.501,4.35],"len":0.5,"zt":4.35,"zt2":4.35},{"id":3381328,"m":"B13","w":0.2,"d":0.55,"p0":[39.5,39.5,4.35],"p1":[42.051,39.5,4.35],"len":2.55,"zt":4.35,"zt2":4.35},{"id":3381333,"m":"B13","w":0.2,"d":0.55,"p0":[41.9,39.5,4.35],"p1":[42.601,39.5,4.35],"len":0.7,"zt":4.35,"zt2":4.35},{"id":3381338,"m":"B2","w":0.2,"d":0.5,"p0":[36.502,36.95,4.35],"p1":[36.502,39.5,4.35],"len":2.55,"zt":4.35,"zt2":4.35},{"id":3381343,"m":"B13","w":0.2,"d":0.55,"p0":[41.002,36.95,4.35],"p1":[41.002,39.5,4.35],"len":2.55,"zt":4.35,"zt2":4.35},{"id":3381359,"m":"B4","w":0.3,"d":0.7,"p0":[39.451,36.8,4.35],"p1":[39.451,39.6,4.35],"len":2.8,"zt":4.35,"zt2":4.35},{"id":3381364,"m":"B4","w":0.3,"d":0.7,"p0":[39.451,28.1,4.35],"p1":[39.451,36.95,4.35],"len":8.85,"zt":4.35,"zt2":4.35},{"id":3381376,"m":"B5","w":0.3,"d":0.55,"p0":[34.5,36.95,4.35],"p1":[39.45,36.95,4.35],"len":4.95,"zt":4.35,"zt2":4.35},{"id":3381388,"m":"MF7","w":0.3,"d":0.7,"p0":[25.451,27.7,3.25],"p1":[25.451,39.702,3.25],"len":12.0,"zt":3.25,"zt2":3.25},{"id":3381398,"m":"MF8","w":0.3,"d":0.7,"p0":[27.451,27.8,3.25],"p1":[27.451,39.5,3.25],"len":11.7,"zt":3.25,"zt2":3.25},{"id":3381407,"m":"MF6","w":0.2,"d":0.7,"p0":[22.701,27.8,3.25],"p1":[25.451,27.8,3.25],"len":2.75,"zt":3.25,"zt2":3.25},{"id":3381414,"m":"MF6","w":0.2,"d":0.7,"p0":[25.451,27.8,3.25],"p1":[28.5,27.8,3.25],"len":3.05,"zt":3.25,"zt2":3.25},{"id":3381423,"m":"B2","w":0.2,"d":0.5,"p0":[34.5,27.8,4.35],"p1":[39.45,27.8,4.35],"len":4.95,"zt":4.35,"zt2":4.35},{"id":3381428,"m":"B6","w":0.2,"d":0.7,"p0":[29.5,31.8,4.35],"p1":[34.601,31.8,4.35],"len":5.1,"zt":4.35,"zt2":4.35},{"id":3381434,"m":"B6","w":0.2,"d":0.7,"p0":[34.501,31.8,4.35],"p1":[39.451,31.8,4.35],"len":4.95,"zt":4.35,"zt2":4.35},{"id":3381439,"m":"B8","w":0.2,"d":0.7,"p0":[34.501,31.8,4.35],"p1":[34.501,37.001,4.35],"len":5.2,"zt":4.35,"zt2":4.35},{"id":3381446,"m":"B8","w":0.2,"d":0.7,"p0":[34.501,27.7,4.35],"p1":[34.501,31.8,4.35],"len":4.1,"zt":4.35,"zt2":4.35},{"id":3381455,"m":"B9","w":0.2,"d":0.55,"p0":[34.501,30.102,4.35],"p1":[39.451,30.102,4.35],"len":4.95,"zt":4.35,"zt2":4.35},{"id":3381464,"m":"B9C","w":0.2,"d":0.55,"p0":[39.451,30.101,4.35],"p1":[42.602,30.101,4.35],"len":3.15,"zt":4.35,"zt2":4.35},{"id":3381472,"m":"B13","w":0.2,"d":0.55,"p0":[41.002,30.101,4.35],"p1":[41.002,33.8,4.35],"len":3.7,"zt":4.35,"zt2":4.35},{"id":3381483,"m":"B9C","w":0.2,"d":0.55,"p0":[39.451,33.8,4.35],"p1":[42.5,33.8,4.35],"len":3.05,"zt":4.35,"zt2":4.35},{"id":3381490,"m":"B9","w":0.2,"d":0.55,"p0":[34.501,33.8,4.35],"p1":[39.451,33.8,4.35],"len":4.95,"zt":4.35,"zt2":4.35},{"id":3381495,"m":"B7","w":0.2,"d":0.4,"p0":[36.001,27.8,4.35],"p1":[36.001,30.102,4.35],"len":2.3,"zt":4.35,"zt2":4.35},{"id":3381500,"m":"B10","w":0.2,"d":0.5,"p0":[31.501,31.8,4.35],"p1":[31.501,37.001,4.35],"len":5.2,"zt":4.35,"zt2":4.35},{"id":3381503,"m":"B10","w":0.2,"d":0.5,"p0":[31.501,27.8,4.35],"p1":[31.501,31.8,4.35],"len":4.0,"zt":4.35,"zt2":4.35},{"id":3381507,"m":"B7","w":0.2,"d":0.4,"p0":[29.501,29.3,4.35],"p1":[31.501,29.3,4.35],"len":2.0,"zt":4.35,"zt2":4.35},{"id":3381510,"m":"B7","w":0.2,"d":0.4,"p0":[31.501,29.3,4.35],"p1":[34.501,29.3,4.35],"len":3.0,"zt":4.35,"zt2":4.35},{"id":3381515,"m":"GB1","w":0.2,"d":0.4,"p0":[20.2,39.5,-0.25],"p1":[22.5,39.5,-0.25],"len":2.3,"zt":-0.25,"zt2":-0.25},{"id":3381521,"m":"B2","w":0.2,"d":0.5,"p0":[31.501,33.8,4.35],"p1":[34.501,33.8,4.35],"len":3.0,"zt":4.35,"zt2":4.35},{"id":3381540,"m":"RB9","w":0.2,"d":0.6,"p0":[28.401,39.5,8.55],"p1":[29.701,39.5,8.55],"len":1.3,"zt":8.55,"zt2":8.55},{"id":3381544,"m":"RB9","w":0.2,"d":0.6,"p0":[29.55,39.5,8.55],"p1":[31.601,39.5,8.55],"len":2.05,"zt":8.55,"zt2":8.55},{"id":3381549,"m":"RB5","w":0.2,"d":0.4,"p0":[34.501,44.501,8.55],"p1":[39.45,44.501,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381554,"m":"RB5","w":0.2,"d":0.4,"p0":[39.45,44.501,8.55],"p1":[41.101,44.501,8.55],"len":1.65,"zt":8.55,"zt2":8.55},{"id":3381561,"m":"RB6","w":0.2,"d":0.4,"p0":[34.501,43.4,8.55],"p1":[39.451,43.4,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381572,"m":"RB10","w":0.2,"d":0.5,"p0":[34.501,39.5,8.55],"p1":[39.45,39.5,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381579,"m":"RB10","w":0.2,"d":0.5,"p0":[39.45,39.5,8.55],"p1":[42.602,39.5,8.55],"len":3.15,"zt":8.55,"zt2":8.55},{"id":3381589,"m":"RB10","w":0.2,"d":0.5,"p0":[34.401,37.001,8.55],"p1":[39.451,37.001,8.55],"len":5.05,"zt":8.55,"zt2":8.55},{"id":3381601,"m":"RB10","w":0.2,"d":0.5,"p0":[31.5,33.8,8.55],"p1":[34.601,33.8,8.55],"len":3.1,"zt":8.55,"zt2":8.55},{"id":3381605,"m":"RB10","w":0.2,"d":0.5,"p0":[34.5,33.8,8.55],"p1":[39.45,33.8,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381611,"m":"RB10","w":0.2,"d":0.5,"p0":[39.45,33.8,8.55],"p1":[42.602,33.8,8.55],"len":3.15,"zt":8.55,"zt2":8.55},{"id":3381618,"m":"RB5","w":0.2,"d":0.4,"p0":[28.401,31.8,8.55],"p1":[31.601,31.8,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3381621,"m":"RB5","w":0.2,"d":0.4,"p0":[31.5,31.8,8.55],"p1":[34.501,31.8,8.55],"len":3.0,"zt":8.55,"zt2":8.55},{"id":3381628,"m":"RB5","w":0.2,"d":0.4,"p0":[28.401,29.3,8.55],"p1":[31.601,29.3,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3381631,"m":"RB5","w":0.2,"d":0.4,"p0":[31.5,29.3,8.55],"p1":[34.501,29.3,8.55],"len":3.0,"zt":8.55,"zt2":8.55},{"id":3381637,"m":"RB5","w":0.2,"d":0.4,"p0":[28.401,27.8,8.55],"p1":[31.601,27.8,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3381640,"m":"RB5","w":0.2,"d":0.4,"p0":[31.5,27.8,8.55],"p1":[34.5,27.8,8.55],"len":3.0,"zt":8.55,"zt2":8.55},{"id":3381644,"m":"RB5","w":0.2,"d":0.4,"p0":[34.5,27.8,8.55],"p1":[39.45,27.8,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381650,"m":"RB10","w":0.2,"d":0.5,"p0":[39.45,27.8,8.55],"p1":[42.601,27.8,8.55],"len":3.15,"zt":8.55,"zt2":8.55},{"id":3381661,"m":"RB11","w":0.2,"d":0.4,"p0":[34.501,30.102,8.55],"p1":[39.451,30.102,8.55],"len":4.95,"zt":8.55,"zt2":8.55},{"id":3381671,"m":"RB5","w":0.2,"d":0.4,"p0":[28.501,33.8,8.55],"p1":[28.501,37.1,8.55],"len":3.3,"zt":8.55,"zt2":8.55},{"id":3381675,"m":"RB5","w":0.2,"d":0.4,"p0":[28.501,31.8,8.55],"p1":[28.501,33.8,8.55],"len":2.0,"zt":8.55,"zt2":8.55},{"id":3381679,"m":"RB5","w":0.2,"d":0.4,"p0":[28.501,29.201,8.55],"p1":[28.501,31.8,8.55],"len":2.6,"zt":8.55,"zt2":8.55},{"id":3381683,"m":"RB5","w":0.2,"d":0.4,"p0":[31.501,37.0,8.55],"p1":[31.501,39.6,8.55],"len":2.6,"zt":8.55,"zt2":8.55},{"id":3381687,"m":"RB5","w":0.2,"d":0.4,"p0":[31.501,33.8,8.55],"p1":[31.501,37.0,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3381691,"m":"RB5","w":0.2,"d":0.4,"p0":[31.501,31.8,8.55],"p1":[31.501,33.8,8.55],"len":2.0,"zt":8.55,"zt2":8.55},{"id":3381694,"m":"RB5","w":0.2,"d":0.4,"p0":[31.501,29.3,8.55],"p1":[31.501,31.8,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3381698,"m":"RB5","w":0.2,"d":0.4,"p0":[31.501,27.7,8.55],"p1":[31.501,29.3,8.55],"len":1.6,"zt":8.55,"zt2":8.55},{"id":3381702,"m":"RB5","w":0.2,"d":0.4,"p0":[34.501,39.5,8.55],"p1":[34.501,43.4,8.55],"len":3.9,"zt":8.55,"zt2":8.55},{"id":3381706,"m":"RB5","w":0.2,"d":0.4,"p0":[34.501,37.0,8.55],"p1":[34.501,39.5,8.55],"len":2.5,"zt":8.55,"zt2":8.55},{"id":3381709,"m":"RB5","w":0.2,"d":0.4,"p0":[34.501,33.8,8.55],"p1":[34.501,37.0,8.55],"len":3.2,"zt":8.55,"zt2":8.55},{"id":3381715,"m":"RB8","w":0.2,"d":0.5,"p0":[34.501,27.7,8.55],"p1":[34.501,33.8,8.55],"len":6.1,"zt":8.55,"zt2":8.55},{"id":3381725,"m":"RB7","w":0.3,"d":0.5,"p0":[39.451,39.4,8.55],"p1":[39.451,44.602,8.55],"len":5.2,"zt":8.55,"zt2":8.55},{"id":3381730,"m":"RB7","w":0.3,"d":0.5,"p0":[39.451,33.7,8.55],"p1":[39.451,39.5,8.55],"len":5.8,"zt":8.55,"zt2":8.55},{"id":3381736,"m":"RB7","w":0.3,"d":0.5,"p0":[39.451,27.7,8.55],"p1":[39.451,33.8,8.55],"len":6.1,"zt":8.55,"zt2":8.55},{"id":3381743,"m":"RB10","w":0.2,"d":0.5,"p0":[41.002,33.8,8.55],"p1":[41.002,39.5,8.55],"len":5.7,"zt":8.55,"zt2":8.55},{"id":3381750,"m":"RB10","w":0.2,"d":0.5,"p0":[41.002,27.8,8.55],"p1":[41.002,33.8,8.55],"len":6.0,"zt":8.55,"zt2":8.55}],"ground":-1.1,"levels":[{"n":"คานหลังคา","z":8.55},{"n":"พื้นชั้น 2","z":4.35},{"n":"พื้นชั้น 1","z":-0.05},{"n":"ผิวดิน · ปลายที่จอดรถ","z":-1.1},{"n":"หลังฐานราก","z":-2.3},{"n":"ปลายเข็ม","z":-21.1}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+if(!window.THREE||!THREE.OrbitControls){
+  var e=document.createElement('div');e.id='err';e.textContent='โหลดตัวแสดงภาพ 3 มิติไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่';
+  document.body.appendChild(e);return;
+}
+var D=JSON.parse($('model-data').textContent);
+var small=window.matchMedia('(max-width:820px)').matches;
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- พิกัด: Revit (x,y,z) -> จอ (X=x, Y=z, Z=-y) ศูนย์กลางที่กลางอาคาร ---------- */
+function extent(list){var e={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};list.forEach(function(c){e.x0=Math.min(e.x0,c.x0);e.x1=Math.max(e.x1,c.x1);e.y0=Math.min(e.y0,c.y0);e.y1=Math.max(e.y1,c.y1)});return e}
+var ext=extent(D.cols), capExt=extent(D.caps);
+var CX=(ext.x0+ext.x1)/2, CY=(ext.y0+ext.y1)/2;
+function P(x,y,z){return new THREE.Vector3(x-CX,z,-(y-CY))}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function f2(v){return v.toFixed(2)}
+function lin(hex){return new THREE.Color(hex).convertSRGBToLinear()}
+
+/* ---------- ชั้นโครงสร้าง (เรียงบนลงล่างในแผง · seq = ข้อความตอนเล่นลำดับก่อสร้าง) ---------- */
+var LAYERS=[
+  {key:'f2', name:'เสาชั้น 2 · คานหลังคา', off:9,   seq:'เสาชั้น 2 และคานหลังคา', unit:'ชิ้น', dur:3000},
+  {key:'f1', name:'เสาชั้น 1 · คานชั้น 2', off:4.5, seq:'เสาชั้น 1 และคานชั้น 2', unit:'ชิ้น', dur:3200},
+  {key:'gnd',name:'ตอม่อ · คานคอดิน',     off:0,   seq:'ตอม่อและคานคอดิน',      unit:'ชิ้น', dur:3000},
+  {key:'cap',name:'ฐานราก',              off:-3.5,seq:'ทำฐานราก',              unit:'ฐาน', dur:1800},
+  {key:'pile',name:'เสาเข็ม',             off:-7,  seq:'ลงเสาเข็ม',             unit:'ต้น', dur:3400}
+];
+var layerBy={};
+function layerOfTop(zt){return zt<=-0.049?'gnd':(zt<=4.46?'f1':'f2')}
+
+/* ---------- ฉาก ---------- */
+var stage=$('stage');
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+renderer.domElement.tabIndex=0;
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(32,1,0.5,900);
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.09;controls.minDistance=3;controls.maxDistance=280;
+controls.screenSpacePanning=true;controls.autoRotateSpeed=0.7;
+var hemi=new THREE.HemisphereLight(0xffffff,0x8d949c,1.0);scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xffffff,0.5);scene.add(sun);scene.add(sun.target);
+sun.shadow.mapSize.set(small?2048:4096,small?2048:4096);
+var sc=sun.shadow.camera;sc.left=-30;sc.right=30;sc.top=30;sc.bottom=-30;sc.near=1;sc.far=170;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.035;sun.shadow.radius=2.2;
+
+/* ---------- ลายผิวที่วาดขึ้นเอง (ไม่โหลดรูปจากข้างนอก) ---------- */
+function mkCanvas(S){var c=document.createElement('canvas');c.width=c.height=S;return c}
+function noiseLayer(x,S,n,alpha,rand,mode){
+  var c=mkCanvas(n),cx=c.getContext('2d'),im=cx.createImageData(n,n);
+  for(var i=0;i<n*n;i++){var v=rand()*255|0;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}
+  cx.putImageData(im,0,0);
+  x.save();x.globalAlpha=alpha;x.globalCompositeOperation=mode;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c,0,0,S,S);x.restore();
+}
+function toTex(c,srgb,rep){
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  if(srgb)t.encoding=THREE.sRGBEncoding;if(rep)t.repeat.set(rep,rep);return t;
+}
+var TEX=2.4;   /* ลายคอนกรีต 1 รอบ = 2.40 ม. (ไม้แบบ 1.20 × 2.40) */
+function concreteTex(){
+  var S=1024,r=rng(11),c=mkCanvas(S),x=c.getContext('2d'),i;
+  x.fillStyle='#bcbbb7';x.fillRect(0,0,S,S);
+  [[3,.42],[7,.36],[16,.3],[40,.22],[110,.14],[300,.07]].forEach(function(o){noiseLayer(x,S,o[0],o[1],r,'soft-light')});
+  noiseLayer(x,S,S,0.035,r,'overlay');
+  for(i=0;i<16;i++){            /* คราบน้ำไหลตามแนวดิ่ง */
+    var px=r()*S,w=14+r()*80,g=x.createLinearGradient(px,0,px+w,0),a=0.03+r()*0.06;
+    g.addColorStop(0,'rgba(64,60,54,0)');g.addColorStop(.5,'rgba(64,60,54,'+a+')');g.addColorStop(1,'rgba(64,60,54,0)');
+    x.fillStyle=g;x.fillRect(px,0,w,S);
+  }
+  for(i=0;i<420;i++){          /* รูพรุนผิวคอนกรีต */
+    x.fillStyle='rgba(46,44,40,'+(0.10+r()*0.3)+')';x.beginPath();x.arc(r()*S,r()*S,0.4+r()*r()*1.9,0,7);x.fill();
+  }
+  x.lineWidth=2;                 /* รอยต่อไม้แบบทุก 1.20 ม. */
+  [[0,0,0,S],[S/2,0,S/2,S],[0,0,S,0]].forEach(function(l){
+    x.strokeStyle='rgba(58,55,50,.30)';x.beginPath();x.moveTo(l[0]+1,l[1]+1);x.lineTo(l[2]+1,l[3]+1);x.stroke();
+    x.strokeStyle='rgba(255,255,255,.10)';x.beginPath();x.moveTo(l[0]+3,l[1]+3);x.lineTo(l[2]+3,l[3]+3);x.stroke();
+  });
+  var b=mkCanvas(S),y=b.getContext('2d'),r2=rng(12);
+  y.fillStyle='#8a8a8a';y.fillRect(0,0,S,S);
+  noiseLayer(y,S,S,0.14,r2,'overlay');noiseLayer(y,S,260,0.2,r2,'overlay');noiseLayer(y,S,40,0.3,r2,'overlay');
+  for(i=0;i<420;i++){y.fillStyle='rgba(0,0,0,'+(0.3+r2()*0.5)+')';y.beginPath();y.arc(r2()*S,r2()*S,0.5+r2()*r2()*1.9,0,7);y.fill()}
+  y.strokeStyle='rgba(0,0,0,.55)';y.lineWidth=2.5;
+  [[0,0,0,S],[S/2,0,S/2,S],[0,0,S,0]].forEach(function(l){y.beginPath();y.moveTo(l[0]+1,l[1]+1);y.lineTo(l[2]+1,l[3]+1);y.stroke()});
+  return {map:toTex(c,true),bump:toTex(b,false)};
+}
+function soilTex(base,seed){
+  var S=512,r=rng(seed),c=mkCanvas(S),x=c.getContext('2d'),i;
+  x.fillStyle=base;x.fillRect(0,0,S,S);
+  [[4,.4],[10,.4],[28,.34],[80,.28],[220,.22]].forEach(function(o){noiseLayer(x,S,o[0],o[1],r,'soft-light')});
+  noiseLayer(x,S,S,0.2,r,'overlay');
+  for(i=0;i<900;i++){var v=r();x.fillStyle=v>.5?'rgba(255,236,205,'+(0.05+r()*0.14)+')':'rgba(30,20,12,'+(0.08+r()*0.2)+')';x.beginPath();x.arc(r()*S,r()*S,0.5+r()*r()*3.2,0,7);x.fill()}
+  return c;
+}
+function grassTex(){
+  var S=512,r=rng(31),c=mkCanvas(S),x=c.getContext('2d'),i;
+  x.fillStyle='#62803c';x.fillRect(0,0,S,S);
+  [[3,.5],[8,.45],[22,.4],[64,.34],[180,.3]].forEach(function(o){noiseLayer(x,S,o[0],o[1],r,'soft-light')});
+  for(i=0;i<7000;i++){
+    var px=r()*S,py=r()*S,l=2+r()*5,t=r();
+    x.strokeStyle=t<.33?'rgba(150,178,84,.35)':(t<.66?'rgba(46,78,30,.35)':'rgba(188,176,96,.22)');
+    x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(px+(r()-.5)*3,py-l);x.stroke();
+  }
+  return c;
+}
+var TEXC=concreteTex();
+
+/* ---------- ท้องฟ้ายามเย็น: ใช้ทั้งเป็นฉากหลังและเป็นแสงสะท้อนรอบตัว ---------- */
+function skyColor(h,out){      /* h = -1 (ใต้เท้า) .. 0 (ขอบฟ้า) .. 1 (เหนือหัว) ค่าสีเป็นแบบเชิงเส้น */
+  var zen=[0.045,0.10,0.26], mid=[0.22,0.34,0.62], hor=[1.0,0.60,0.34], gnd=[0.012,0.02,0.05], dusk=[0.16,0.10,0.24];
+  function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+  var c;
+  if(h>=0){var t=Math.pow(h,0.55);c=t<0.45?mix(hor,mid,t/0.45):mix(mid,zen,(t-0.45)/0.55)}
+  else{var u=Math.min(1,-h/0.62);c=u<0.3?mix(hor,dusk,u/0.3):mix(dusk,gnd,Math.pow((u-0.3)/0.7,0.7))}
+  return out.setRGB(c[0],c[1],c[2]);
+}
+function skyDome(radius){
+  var g=new THREE.SphereGeometry(radius,48,32),pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
+  for(var i=0;i<pos.count;i++){skyColor(pos.getY(i)/radius,c);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,fog:false}));
+}
+var sky=skyDome(420);sky.renderOrder=-10;scene.add(sky);
+var envTex=(function(){
+  var pm=new THREE.PMREMGenerator(renderer),s=new THREE.Scene();s.add(skyDome(60));
+  var glow=new THREE.Mesh(new THREE.SphereGeometry(9,16,12),new THREE.MeshBasicMaterial({color:new THREE.Color(7,4.6,2.6)}));
+  glow.position.set(34,24,36);s.add(glow);            /* ดวงอาทิตย์ต่ำ ให้ผิวรับแสงอุ่นด้านหนึ่ง */
+  var t=pm.fromScene(s,0.035).texture;pm.dispose();return t;
+})();
+
+/* ---------- รูปทรง (พิกัดลายผิวเป็นเมตรจริง ลายจึงไม่ยืดตามความยาวชิ้น) ---------- */
+function boxGeo(sx,sy,sz,rand){
+  var g=new THREE.BoxGeometry(sx,sy,sz),uv=g.attributes.uv,ou=rand(),ov=rand();
+  var dims=[[sz,sy],[sz,sy],[sx,sz],[sx,sz],[sx,sy],[sx,sy]];
+  for(var f=0;f<6;f++)for(var i=0;i<4;i++){var k=f*4+i;uv.setXY(k,uv.getX(k)*dims[f][0]/TEX+ou,uv.getY(k)*dims[f][1]/TEX+ov)}
+  return g;
+}
+function cylGeo(d,h,rand){
+  var g=new THREE.CylinderGeometry(d/2,d/2,h,28),uv=g.attributes.uv,ou=rand();
+  for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.PI*d/TEX+ou,uv.getY(i)*h/TEX);
+  return g;
+}
+function planeGeo(w,h,tile){
+  var g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv;
+  for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*h/tile);
+  return g;
+}
+
+/* ---------- สี ---------- */
+function hsl(h,s,l){var c=new THREE.Color();c.setHSL(((h%360)+360)%360/360,s,l);return c}
+var REAL={beam:0xdad9d6,col:0xd2d1ce,cap:0xc4c3be,pile:0xb8b7b2};
+var CAPCOL={F1:0xe6c23a,F2:0x7fb069,F3:0xdd8a3c};
+var COLCOL=['#93a0b0','#6f7f94','#7b7299','#4f5d73','#3f7391','#2f3b4d'];
+var sizeColor={}, sizeOrder={beam:[],col:[],cap:[],pile:[]}, sizeCount={}, markCount={};
+var edgeMat=new THREE.LineBasicMaterial({color:0x10161d,transparent:true,opacity:0.42,toneMapped:false});
+
+var items=[], meshes=[];
+LAYERS.forEach(function(L){L.group=new THREE.Group();L.count=0;L.visible=true;scene.add(L.group);layerBy[L.key]=L});
+
+function addItem(it,geom,rand){
+  it.mEng=new THREE.MeshLambertMaterial({color:0xffffff,toneMapped:false});
+  it.mReal=new THREE.MeshStandardMaterial({map:TEXC.map,bumpMap:TEXC.bump,bumpScale:0.008,roughness:0.94,metalness:0,envMap:envTex,envMapIntensity:0.55});
+  it.realColor=lin(REAL[it.kind]).multiplyScalar(0.9+rand()*0.14);     /* แต่ละชิ้นเข้ม-อ่อนต่างกันเล็กน้อยเหมือนเทคนละรอบ */
+  var m=new THREE.Mesh(geom,it.mReal);
+  it.edges=new THREE.LineSegments(new THREE.EdgesGeometry(geom,it.kind==='pile'||it.round?40:1),edgeMat);m.add(it.edges);
+  m.userData.it=it;it.mesh=m;it.ghost=false;
+  layerBy[it.layer].group.add(m);layerBy[it.layer].count++;
+  items.push(it);meshes.push(m);
+  sizeCount[it.sizeKey]=(sizeCount[it.sizeKey]||0)+1;
+  var mk=it.kind+':'+it.mark;markCount[mk]=(markCount[mk]||0)+1;
+  if(sizeOrder[it.kind].indexOf(it.sizeKey)<0)sizeOrder[it.kind].push(it.sizeKey);
+  return m;
+}
+
+/* เข็ม */
+D.piles.forEach(function(p){
+  var h=p.zt-p.zb,rand=rng(p.id);
+  var it={kind:'pile',layer:'pile',mark:'เข็ม Ø'+f2(p.d),id:p.id,sizeKey:'pile',dim:[p.d,h,p.d],d:p};
+  addItem(it,cylGeo(p.d,h,rand),rand).position.copy(P(p.x,p.y,(p.zt+p.zb)/2));
+});
+/* ฐานราก */
+D.caps.forEach(function(c){
+  var sx=c.x1-c.x0, sy=c.y1-c.y0, h=c.zt-c.zb, rand=rng(c.id);
+  var it={kind:'cap',layer:'cap',mark:c.m,id:c.id,sizeKey:'cap:'+c.m,sizeLabel:c.m,dim:[sx,h,sy],d:c,a:Math.min(sx,sy),b:Math.max(sx,sy),h:h};
+  addItem(it,boxGeo(sx,h,sy,rand),rand).position.copy(P((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.zt+c.zb)/2));
+});
+/* เสา */
+D.cols.forEach(function(c){
+  var sx=c.x1-c.x0, sy=c.y1-c.y0, h=c.zt-c.zb, rand=rng(c.id);
+  var a=Math.min(sx,sy), b=Math.max(sx,sy);
+  var lab=c.R?'กลม Ø'+f2(a):(c.L?'L ':'')+f2(a)+'×'+f2(b);
+  var it={kind:'col',layer:layerOfTop(c.zt),mark:c.m,id:c.id,sizeKey:'col:'+lab,sizeLabel:lab,dim:[sx,h,sy],d:c,a:a,b:b,h:h,round:!!c.R};
+  var g;
+  if(c.R)g=cylGeo(a,h,rand);
+  else if(c.L){
+    var t=c.leg, hx=sx/2, hy=sy/2, s=new THREE.Shape();
+    if(c.L==='tl'){s.moveTo(-hx,-hy);s.lineTo(hx,-hy);s.lineTo(hx,hy);s.lineTo(hx-t,hy);s.lineTo(hx-t,-hy+t);s.lineTo(-hx,-hy+t)}
+    else{s.moveTo(-hx,hy);s.lineTo(-hx,hy-t);s.lineTo(hx-t,hy-t);s.lineTo(hx-t,-hy);s.lineTo(hx,-hy);s.lineTo(hx,hy)}
+    s.closePath();
+    g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false});
+    g.translate(0,0,-h/2);g.rotateX(-Math.PI/2);
+    var uv=g.attributes.uv;for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/TEX,uv.getY(i)/TEX);
+  }else g=boxGeo(sx,h,sy,rand);
+  addItem(it,g,rand).position.copy(P((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.zt+c.zb)/2));
+});
+/* คาน */
+var Yup=new THREE.Vector3(0,1,0);
+D.beams.forEach(function(b){
+  var p0=P(b.p0[0],b.p0[1],b.p0[2]), p1=P(b.p1[0],b.p1[1],b.p1[2]), rand=rng(b.id);
+  var dir=p1.clone().sub(p0), len=dir.length();dir.normalize();
+  var zA=new THREE.Vector3().crossVectors(dir,Yup).normalize();
+  var yA=new THREE.Vector3().crossVectors(zA,dir).normalize();
+  var lab=f2(b.w)+'×'+(b.d*1000%10?b.d.toFixed(3):f2(b.d));
+  var it={kind:'beam',layer:layerOfTop(b.zt),mark:b.m,id:b.id,sizeKey:'beam:'+lab,sizeLabel:lab,dim:[len,b.d,b.w],d:b,w:b.w,dp:b.d};
+  var m=addItem(it,boxGeo(len,b.d,b.w,rand),rand);
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir,yA,zA));
+  m.position.copy(p0).add(p1).multiplyScalar(0.5).addScaledVector(yA,-b.d/2);
+});
+items.forEach(function(it){it.base=it.mesh.position.clone()});
+LAYERS.forEach(function(L){L.box=new THREE.Box3().setFromObject(L.group)});
+
+/* สีตามขนาด: คานไล่สีตามความลึก (ตื้น=ฟ้า → ลึก=แดงม่วง) · เสาโทนเทาน้ำเงิน · ฐานรากเหลือง/เขียว/ส้ม */
+sizeOrder.beam.sort(function(a,b){
+  var pa=a.slice(5).split('×').map(Number), pb=b.slice(5).split('×').map(Number);
+  return pa[1]-pb[1]||pa[0]-pb[0];
+});
+sizeOrder.beam.forEach(function(k,i,arr){
+  var t=arr.length>1?i/(arr.length-1):0;
+  sizeColor[k]=hsl(212-t*262,0.72,i%2?0.60:0.47);
+});
+sizeOrder.col.sort();
+sizeOrder.col.forEach(function(k,i){sizeColor[k]=new THREE.Color(COLCOL[i%COLCOL.length])});
+sizeOrder.cap.sort();
+sizeOrder.cap.forEach(function(k){sizeColor[k]=new THREE.Color(CAPCOL[k.slice(4)]||0xd9b84a)});
+sizeColor.pile=new THREE.Color(0x9aa4ae);
+/* สีตามเบอร์: เบอร์ติดกัน (B1, B2, B3) ได้สีห่างกันมาก · คานสีสด เสาสีเข้มกว่า */
+var markColor={}, markOrder={beam:[],col:[],cap:[]};
+items.forEach(function(it){var o=markOrder[it.kind];if(o&&o.indexOf(it.mark)<0)o.push(it.mark)});
+function natCmp(a,b){var x=a.match(/^(\D*)(\d*)(.*)$/),y=b.match(/^(\D*)(\d*)(.*)$/);return x[1].localeCompare(y[1])||(+x[2]-+y[2])||x[3].localeCompare(y[3])}
+markOrder.beam.sort(natCmp).forEach(function(m,i){markColor['beam:'+m]=hsl(205+i*137.508,0.72,[0.47,0.61,0.53][i%3])});
+markOrder.col.sort(natCmp).forEach(function(m,i){markColor['col:'+m]=hsl(18+i*137.508,0.55,[0.34,0.45][i%2])});
+markOrder.cap.sort(natCmp).forEach(function(m){markColor['cap:'+m]=new THREE.Color(CAPCOL[m]||0xd9b84a)});
+function colorOf(it){return state.mode==='mark'?(markColor[it.kind+':'+it.mark]||sizeColor.pile):sizeColor[it.sizeKey]}
+
+/* ---------- พื้นดิน ---------- */
+var bx0=ext.x0-CX-5, bx1=ext.x1-CX+5, bz0=-(ext.y1-CY)-5, bz1=-(ext.y0-CY)+5;
+var G=typeof D.ground==='number'?D.ground:0;   /* ระดับผิวดินที่วาด */
+/* (ก) โหมดสีตามขนาด/สีตามเบอร์: แผ่นใสที่ระดับผิวดิน */
+var ground=new THREE.Group();
+(function(){
+  var g=new THREE.PlaneGeometry(bx1-bx0,bz1-bz0);g.rotateX(-Math.PI/2);
+  var pl=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lin(0x6f8a5c),transparent:true,opacity:0.2,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+  pl.position.set((bx0+bx1)/2,0,(bz0+bz1)/2);pl.renderOrder=5;ground.add(pl);
+  var pts=[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1],[bx0,bz0]].map(function(p){return new THREE.Vector3(p[0],0,p[1])});
+  ground.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x5f7350,transparent:true,opacity:0.7,toneMapped:false})));
+})();
+ground.position.y=G;scene.add(ground);
+/* (ข) โหมดสมจริง: ก้อนดินผ่า — ผิวหญ้าที่ ±0.00 เว้นบ่อขุดรอบฐานราก · ผนังดินด้านใกล้กล้องหายไปเองให้เห็นเสาเข็ม */
+var earth=new THREE.Group(), earthBand=null;
+(function(){
+  var yb=Math.min.apply(null,D.piles.map(function(p){return p.zb}))-0.7, pf=Math.min.apply(null,D.caps.map(function(c){return c.zb}))-0.12, mg=0.9;
+  var px0=capExt.x0-CX-mg, px1=capExt.x1-CX+mg, pz0=-(capExt.y1-CY)-mg, pz1=-(capExt.y0-CY)+mg;
+  var soilMap=toTex(soilTex('#7a6049',21),true), pitMap=toTex(soilTex('#927a5f',22),true), grassMap=toTex(grassTex(),true,1/4);
+  var mGrass=new THREE.MeshStandardMaterial({map:grassMap,roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.35});
+  var mUnder=new THREE.MeshBasicMaterial({map:toTex(soilTex('#5a4636',23),true,1/3),color:lin(0x9a8f86),side:THREE.BackSide});
+  var mPit=new THREE.MeshStandardMaterial({map:pitMap,roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.35});
+  var mWall=new THREE.MeshStandardMaterial({map:soilMap,roughness:1,metalness:0,side:THREE.BackSide,vertexColors:true,envMap:envTex,envMapIntensity:0.3});
+  /* ผิวดินมีช่องบ่อขุด */
+  var sh=new THREE.Shape();sh.moveTo(bx0,-bz1);sh.lineTo(bx1,-bz1);sh.lineTo(bx1,-bz0);sh.lineTo(bx0,-bz0);sh.closePath();
+  var hole=new THREE.Path();hole.moveTo(px0,-pz1);hole.lineTo(px0,-pz0);hole.lineTo(px1,-pz0);hole.lineTo(px1,-pz1);hole.closePath();sh.holes.push(hole);
+  var gt=new THREE.ShapeGeometry(sh);gt.rotateX(-Math.PI/2);
+  var top=new THREE.Mesh(gt,mGrass);top.receiveShadow=true;top.position.y=G;earth.add(top);
+  var und=new THREE.Mesh(gt,mUnder);und.position.y=G;earth.add(und);
+  /* ก้นบ่อและผนังบ่อ */
+  var pw=px1-px0, pd=pz1-pz0, ph=G-pf, cx=(px0+px1)/2, cz=(pz0+pz1)/2;
+  var fl=planeGeo(pw,pd,3);fl.rotateX(-Math.PI/2);
+  var floor=new THREE.Mesh(fl,mPit);floor.position.set(cx,pf,cz);floor.receiveShadow=true;earth.add(floor);
+  [[pw,0,cx,pz0],[pw,Math.PI,cx,pz1],[pd,Math.PI/2,px0,cz],[pd,-Math.PI/2,px1,cz]].forEach(function(w){
+    var m=new THREE.Mesh(planeGeo(w[0],ph,3),mPit);m.rotation.y=w[1];m.position.set(w[2],(G+pf)/2,w[3]);m.receiveShadow=true;earth.add(m);
+  });
+  /* เปลือกก้อนดิน: เห็นเฉพาะผนังด้านในฝั่งไกลและพื้นล่าง ยิ่งลึกยิ่งเข้ม */
+  var bw=bx1-bx0, bd=bz1-bz0, bh=G-yb, bg=boxGeo(bw,bh,bd,rng(5));
+  var pos=bg.attributes.position,col=new Float32Array(pos.count*3);
+  for(var i=0;i<pos.count;i++){var k=pos.getY(i)>0?1.0:0.42;col[i*3]=col[i*3+1]=col[i*3+2]=k}
+  bg.setAttribute('color',new THREE.BufferAttribute(col,3));
+  var shell=new THREE.Mesh(bg,[mWall,mWall,new THREE.MeshBasicMaterial({visible:false}),mWall,mWall,mWall]);
+  shell.position.set((bx0+bx1)/2,(G+yb)/2,(bz0+bz1)/2);shell.receiveShadow=true;earth.add(shell);
+  var band=boxGeo(bw,0.45,bd,rng(6)), off={visible:false};
+  earthBand=new THREE.Mesh(band,[mPit,mPit,new THREE.MeshBasicMaterial(off),new THREE.MeshBasicMaterial(off),mPit,mPit]);
+  earthBand.position.set((bx0+bx1)/2,G-0.225,(bz0+bz1)/2);earth.add(earthBand);
+  /* เส้นขอบผิวดิน */
+  var pts=[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1],[bx0,bz0]].map(function(p){return new THREE.Vector3(p[0],G+0.01,p[1])});
+  earth.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe8dcc0,transparent:true,opacity:0.5})));
+})();
+scene.add(earth);
+
+/* ไม้บรรทัดระดับ */
+var ruler=new THREE.Group(), rulerX=bx1+0.5, rulerZ=bz0-0.5, levelLabels=[];
+var rulerMat=new THREE.LineBasicMaterial({color:0x3a4653,toneMapped:false});
+(function(){
+  var lv=D.levels;
+  var zs=lv.map(function(l){return l.z});
+  var pts=[new THREE.Vector3(rulerX,Math.min.apply(null,zs),rulerZ),new THREE.Vector3(rulerX,Math.max.apply(null,zs),rulerZ)];
+  lv.forEach(function(l){
+    pts.push(new THREE.Vector3(rulerX-0.45,l.z,rulerZ),new THREE.Vector3(rulerX+0.45,l.z,rulerZ));
+    var el=document.createElement('div');el.className='lv';
+    var b=document.createElement('b');b.textContent=l.n;el.appendChild(b);
+    var sp=document.createElement('span');sp.textContent=fmtLv(l.z);el.appendChild(sp);
+    $('labels').appendChild(el);levelLabels.push({el:el,pos:new THREE.Vector3(rulerX,l.z,rulerZ)});
+  });
+  ruler.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),rulerMat));
+})();
+scene.add(ruler);
+
+function fmtLv(z){var v=Math.round(z*100)/100;return (v===0?'±':(v>0?'+':'−'))+Math.abs(v).toFixed(2)}
+
+/* ---------- สถานะ ---------- */
+var state={mode:'real',explode:0,solo:null,focus:null,sel:null,ground:true,levels:true,view:null};
+var dirty=true;function redraw(){dirty=true}
+
+function paint(it){
+  var real=state.mode==='real', m=real?it.mReal:it.mEng;
+  if(it.mesh.material!==m)it.mesh.material=m;
+  if(real)m.color.copy(it.realColor);else m.color.copy(colorOf(it)).convertSRGBToLinear();
+  m.emissive.setHex(state.sel===it?(real?0x4a0c2a:0x3a0a22):0x000000);
+  var g=it.ghost;
+  if(m.transparent!==g){m.transparent=g;m.needsUpdate=true}
+  m.opacity=g?(real?0.09:0.06):1;m.depthWrite=!g;
+  it.mesh.renderOrder=g?3:0;
+  it.edges.visible=!g&&!real;
+  it.mesh.castShadow=it.mesh.receiveShadow=!g;
+}
+function paintAll(){items.forEach(paint);redraw()}
+
+function setMode(mode){
+  state.mode=mode;
+  var real=mode==='real';
+  document.body.dataset.mode=mode;
+  renderer.toneMapping=real?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
+  renderer.toneMappingExposure=1.0;
+  sky.visible=real;
+  if(real){
+    sun.castShadow=true;sun.color.copy(lin(0xffe7cc));sun.intensity=2.4;sun.position.set(34,25,36);
+    hemi.color.copy(lin(0x8fa9d8));hemi.groundColor.copy(lin(0x6b5a48));hemi.intensity=0.5;
+  }else{
+    sun.castShadow=false;sun.color.setHex(0xffffff);sun.intensity=0.5;sun.position.set(28,55,34);
+    hemi.color.setHex(0xffffff);hemi.groundColor.setHex(0x8d949c);hemi.intensity=1.0;
+  }
+  rulerMat.color.setHex(real?0xdfe5ec:0x3a4653);
+  Array.prototype.forEach.call($('mode').children,function(b){b.setAttribute('aria-pressed',b.dataset.m===mode)});
+  $('legend').hidden=real;$('conNote').hidden=!real;
+  var byMark=mode==='mark';$('legendBody').hidden=byMark;$('legendMark').hidden=!byMark;
+  $('legendTitle').textContent=byMark?'สีตามเบอร์ (กดเพื่อดูเฉพาะเบอร์นั้น)':'สีตามขนาดหน้าตัด (กดเพื่อดูเฉพาะขนาดนั้น)';
+  $('optGroundTx').textContent=real?'ก้อนดินผ่าให้เห็นเข็ม':'ระดับผิวดิน '+fmtLv(G);
+  $('gLv').textContent=fmtLv(G);
+  paintAll();syncAids();if(state.sel)showCard(state.sel);
+}
+
+/* ---------- เลือกชิ้น ---------- */
+var outline=null, outlineMat=new THREE.MeshBasicMaterial({color:lin(0xff2f92),side:THREE.BackSide,toneMapped:false});
+function select(it){
+  var prev=state.sel;state.sel=it||null;
+  if(outline){outline.parent.remove(outline);outline=null}
+  if(prev)paint(prev);
+  if(it){
+    paint(it);
+    var m=it.mesh, mg=0.09;
+    outline=new THREE.Mesh(m.geometry,outlineMat);
+    outline.position.copy(m.position);outline.quaternion.copy(m.quaternion);
+    outline.scale.set(1+mg/it.dim[0],1+mg/it.dim[1],1+mg/it.dim[2]);
+    m.parent.add(outline);
+    showCard(it);
+  }else $('card').hidden=true;
+  redraw();
+}
+var KIND={beam:'คาน',col:'เสา',cap:'ฐานราก',pile:'เสาเข็ม'};
+function showCard(it){
+  var d=it.d, rows=[];
+  function row(k,v,unit){rows.push([k,v,unit||''])}
+  if(it.kind==='beam'){
+    row('หน้าตัด กว้าง × ลึก',it.sizeLabel,'ม.');
+    row('ความยาว',f2(d.len),'ม.');
+    if(Math.abs(d.zt-d.zt2)>0.005){row('ระดับหลังคาน (เอียง)',fmtLv(d.zt2)+' ถึง '+fmtLv(d.zt));}
+    else{row('ระดับหลังคาน',fmtLv(d.zt));row('ระดับท้องคาน',fmtLv(d.zt-d.d));}
+  }else if(it.kind==='col'){
+    row('หน้าตัด',it.sizeLabel,'ม.');
+    row('ระดับโคนเสา',fmtLv(d.zb));row('ระดับหัวเสา',fmtLv(d.zt));row('ความสูง',f2(it.h),'ม.');
+  }else if(it.kind==='cap'){
+    row('กว้าง × ยาว × หนา',f2(it.a)+'×'+f2(it.b)+'×'+f2(it.h),'ม.');
+    row('ระดับหลังฐานราก',fmtLv(d.zt));row('ระดับท้องฐานราก',fmtLv(d.zb));
+    row('เสาเข็มใต้ฐาน',d.n,'ต้น');
+  }else{
+    row('หน้าตัด','กลม Ø'+f2(d.d),'ม.');
+    row('ความยาวเข็ม',f2(d.zt-d.zb),'ม.');
+    row('ระดับหัวเข็ม',fmtLv(d.zt));row('ระดับปลายเข็ม',fmtLv(d.zb));
+  }
+  $('cKind').textContent=(it.kind==='beam'||it.kind==='col')?KIND[it.kind]+' · '+layerBy[it.layer].name:KIND[it.kind];
+  $('cMark').textContent=it.mark;
+  $('cSw').style.background=state.mode!=='real'?'#'+colorOf(it).getHexString():'#bcbbb7';
+  var dl=$('cRows');dl.textContent='';
+  rows.forEach(function(r){
+    var dt=document.createElement('dt');dt.textContent=r[0];
+    var dd=document.createElement('dd');dd.textContent=r[1];
+    if(r[2]){var s=document.createElement('small');s.textContent=r[2];dd.appendChild(s)}
+    dl.appendChild(dt);dl.appendChild(dd);
+  });
+  var acts=$('cActs');acts.textContent='';
+  var nm=markCount[it.kind+':'+it.mark];
+  if(nm>1)acts.appendChild(actBtn('ดู '+it.mark+' ทั้ง '+nm+' ชิ้น',function(){setFocus({type:'mark',kind:it.kind,mark:it.mark})}));
+  if(it.kind==='beam'||it.kind==='col'){
+    var ns=sizeCount[it.sizeKey];
+    if(ns>nm)acts.appendChild(actBtn('ขนาดเดียวกัน '+ns+' ชิ้น',function(){setFocus({type:'size',key:it.sizeKey})}));
+  }
+  $('cRid').textContent='รหัสในโมเดล Revit '+it.id;
+  $('card').hidden=false;
+}
+function actBtn(text,fn){var b=document.createElement('button');b.className='btn';b.type='button';b.textContent=text;b.addEventListener('click',fn);return b}
+
+/* ---------- ดูเฉพาะกลุ่ม ---------- */
+function setFocus(f){
+  state.focus=f;
+  var n=0,label='';
+  items.forEach(function(it){
+    var hit=!f||(f.type==='mark'?(it.mark===f.mark&&(!f.kind||it.kind===f.kind)):it.sizeKey===f.key);
+    it.ghost=!hit;if(hit)n++;
+  });
+  if(f){
+    label=f.type==='mark'?f.mark:(f.key==='pile'?'เสาเข็ม':KIND[f.key.split(':')[0]]+' '+f.key.split(':')[1]);
+    $('focusName').textContent=label+' · '+n+' ชิ้น';
+  }
+  $('focusChip').hidden=!f;
+  Array.prototype.forEach.call(document.querySelectorAll('.lg button'),function(b){b.setAttribute('aria-pressed',!!(f&&(b.dataset.k?f.type==='size'&&f.key===b.dataset.k:f.type==='mark'&&f.mark===b.dataset.mark&&(!f.kind||f.kind===b.dataset.kind))))});
+  if(state.sel&&state.sel.ghost)select(null);
+  paintAll();return n;
+}
+
+/* ---------- แผง ---------- */
+(function buildLayers(){
+  var box=$('layers');
+  LAYERS.forEach(function(L){
+    var lab=document.createElement('label');lab.className='layer';
+    var cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.id='ly_'+L.key;L.cb=cb;L.row=lab;
+    var nm=document.createElement('span');nm.className='nm';nm.textContent=L.name;
+    var ct=document.createElement('span');ct.className='ct';ct.textContent=L.count;
+    lab.appendChild(cb);lab.appendChild(nm);lab.appendChild(ct);box.appendChild(lab);
+    cb.addEventListener('change',function(){state.solo=null;setLayer(L,cb.checked)});
+  });
+  $('total').textContent=items.length+' ชิ้น';
+})();
+function setLayer(L,on){
+  L.visible=L.group.visible=on;L.cb.checked=on;L.row.classList.toggle('off',!on);
+  if(state.sel&&state.sel.layer===L.key&&!on)select(null);
+  syncTags();redraw();
+}
+(function buildLegend(){
+  var body=$('legendBody');
+  [['beam','คาน กว้าง×ลึก (ม.) ไล่สีจากตื้นไปลึก'],['col','เสา (ม.)'],['cap','ฐานราก']].forEach(function(g){
+    var h=document.createElement('p');h.className='lg-h';h.textContent=g[1];body.appendChild(h);
+    var grid=document.createElement('div');grid.className='lg';
+    sizeOrder[g[0]].forEach(function(k){
+      var b=document.createElement('button');b.type='button';b.dataset.k=k;b.setAttribute('aria-pressed','false');
+      var i=document.createElement('i');i.style.background='#'+sizeColor[k].getHexString();
+      var s=document.createElement('span');s.textContent=k.split(':')[1];
+      var e=document.createElement('em');e.textContent=sizeCount[k];
+      b.appendChild(i);b.appendChild(s);b.appendChild(e);grid.appendChild(b);
+      b.addEventListener('click',function(){setFocus(state.focus&&state.focus.key===k?null:{type:'size',key:k})});
+    });
+    body.appendChild(grid);
+  });
+  var mb=$('legendMark');
+  [['beam','คาน'],['col','เสา'],['cap','ฐานราก']].forEach(function(g){
+    var h=document.createElement('p');h.className='lg-h';h.textContent=g[1];mb.appendChild(h);
+    var grid=document.createElement('div');grid.className='lg';
+    markOrder[g[0]].forEach(function(mk){
+      var b=document.createElement('button');b.type='button';b.dataset.kind=g[0];b.dataset.mark=mk;b.setAttribute('aria-pressed','false');
+      var i=document.createElement('i');i.style.background='#'+markColor[g[0]+':'+mk].getHexString();
+      var sp=document.createElement('span');sp.textContent=mk;
+      var e=document.createElement('em');e.textContent=markCount[g[0]+':'+mk];
+      b.appendChild(i);b.appendChild(sp);b.appendChild(e);grid.appendChild(b);
+      b.addEventListener('click',function(){var f=state.focus;setFocus(f&&f.type==='mark'&&f.mark===mk&&f.kind===g[0]?null:{type:'mark',kind:g[0],mark:mk})});
+    });
+    mb.appendChild(grid);
+  });
+  var dl=$('marks'),seen={};
+  items.forEach(function(it){if(it.kind!=='pile'&&!seen[it.mark]){seen[it.mark]=1;var o=document.createElement('option');o.value=it.mark;dl.appendChild(o)}});
+})();
+$('searchForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var q=$('search').value.trim().toUpperCase();
+  if(!q){setFocus(null);$('searchMsg').textContent='';return}
+  var mk=null;items.some(function(it){if(it.mark.toUpperCase()===q){mk=it.mark;return true}});
+  if(!mk){$('searchMsg').textContent='ไม่พบชื่อ "'+$('search').value.trim()+'" ในโมเดล';return}
+  var n=setFocus({type:'mark',mark:mk});
+  $('searchMsg').textContent='พบ '+mk+' จำนวน '+n+' ชิ้น';
+  if(window.matchMedia('(max-width:820px)').matches)setSheet(false);
+});
+$('focusClear').addEventListener('click',function(){setFocus(null);$('searchMsg').textContent=''});
+$('cClose').addEventListener('click',function(){select(null)});
+$('mode').addEventListener('click',function(ev){var b=ev.target.closest('button');if(b)setMode(b.dataset.m)});
+$('explode').addEventListener('input',function(){if(seq)seqStop();exAnim=null;setExplode(this.value/100)});
+$('optGround').addEventListener('change',function(){state.ground=this.checked;syncAids()});
+$('optLevels').addEventListener('change',function(){state.levels=this.checked;syncAids()});
+function setSheet(open){$('panel').classList.toggle('shut',!open);$('sheetToggle').setAttribute('aria-expanded',open)}
+$('sheetToggle').addEventListener('click',function(){setSheet($('panel').classList.contains('shut'))});
+
+function setExplode(t,keepCam){
+  state.explode=t;
+  LAYERS.forEach(function(L){L.group.position.y=L.off*t});
+  $('explodeVal').textContent=Math.round(t*100)+'%';
+  var on=t>0.5;$('exBtn').setAttribute('aria-pressed',on);$('exBtn').textContent=on?'รวมชั้น':'แยกชั้น';
+  if(on&&!tagHintShown){
+    tagHintShown=true;var h=$('hint');
+    h.textContent='กดป้ายชื่อชั้นเพื่อดูเฉพาะชั้นนั้น · กดซ้ำเพื่อกลับมาดูทุกชั้น';h.classList.remove('gone');
+    setTimeout(function(){h.classList.add('gone')},6500);
+  }
+  if(!keepCam&&state.view)goView(state.view,true);   /* ยังไม่ได้หมุนเอง = ถอยกล้องตามให้เห็นครบ */
+  syncAids();
+}
+
+/* ---------- แยกชั้น: ปุ่มบนแถบ (ชั้นค่อย ๆ ลอยแยก) + ป้ายชื่อชั้น กดเพื่อดูทีละชั้น ---------- */
+var exAnim=null, tagHintShown=false;
+LAYERS.forEach(function(L){
+  var b=document.createElement('button');b.type='button';b.className='tag';b.setAttribute('aria-pressed','false');
+  b.appendChild(document.createTextNode(L.name));
+  var e=document.createElement('em');e.textContent=L.count;b.appendChild(e);
+  b.addEventListener('click',function(){soloLayer(L)});
+  $('tags').appendChild(b);L.tag=b;
+});
+function syncTags(){
+  LAYERS.forEach(function(L){L.tag.setAttribute('aria-pressed',state.solo===L.key);L.tag.classList.toggle('dim',!L.visible)});
+}
+function unpressViews(name){Array.prototype.forEach.call($('views').children,function(b){b.setAttribute('aria-pressed',b.dataset.v===name)})}
+function soloLayer(L){
+  var was=state.solo===L.key;
+  state.solo=was?null:L.key;
+  LAYERS.forEach(function(X){setLayer(X,was||X===L)});
+  if(was){goView('iso');return}
+  var box=L.box.clone();box.min.y+=L.group.position.y;box.max.y+=L.group.position.y;
+  var c=box.getCenter(new THREE.Vector3()), r=box.getSize(new THREE.Vector3()).length()/2;
+  var vf=camera.fov*Math.PI/180, hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
+  var dir=camera.position.clone().sub(controls.target).normalize();
+  var pos=c.clone().addScaledVector(dir,r*1.08/Math.sin(Math.min(vf,hf)/2));
+  state.view=null;unpressViews(null);
+  if(reduce){camera.position.copy(pos);controls.target.copy(c);controls.update();anim=null;redraw();return}
+  anim={t0:performance.now(),dur:850,p0:camera.position.clone(),q0:controls.target.clone(),p1:pos,q1:c};
+}
+function explodeTo(target){
+  if(seq)seqStop();
+  if(state.solo){state.solo=null;LAYERS.forEach(function(X){setLayer(X,true)})}
+  var name=state.view||'iso', cur=state.explode;
+  state.explode=target;var to=viewPose(name);state.explode=cur;
+  state.view=name;unpressViews(name);
+  if(reduce){$('explode').value=target*100;setExplode(target);return}
+  var now=performance.now();
+  anim={t0:now,dur:1200,p0:camera.position.clone(),q0:controls.target.clone(),p1:to.p,q1:to.t};
+  exAnim={t0:now,dur:1200,a:cur,b:target};
+}
+$('exBtn').addEventListener('click',function(){explodeTo(state.explode>0.5?0:1)});
+var corner=new THREE.Vector3();
+function placeTags(){
+  var show=state.explode>0.35&&!seq, box=$('tags');
+  if(box.hidden===show)box.hidden=!show;
+  if(!show)return;
+  var w=stage.clientWidth,h=stage.clientHeight,list=[],sm=w<=820;
+  LAYERS.forEach(function(L){
+    var x1=-1e9,y0=1e9,y1=-1e9,b=L.box,dy=L.group.position.y,ok=true;
+    for(var i=0;i<8;i++){
+      corner.set(i&1?b.max.x:b.min.x,(i&2?b.max.y:b.min.y)+dy,i&4?b.max.z:b.min.z).project(camera);
+      if(corner.z>1)ok=false;
+      var sx=(corner.x+1)/2*w,sy=(1-corner.y)/2*h;
+      x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy);
+    }
+    L.tag.style.display=ok?'':'none';
+    if(ok)list.push({L:L,x:x1,y:(y0+y1)/2});
+  });
+  list.sort(function(a,b){return a.y-b.y});
+  var last=-1e9;
+  list.forEach(function(o){
+    var tw=o.L.tag.offsetWidth,y=Math.max(o.y,last+34,sm?226:86);last=y;
+    o.L.tag.style.left=Math.max(6,Math.min(o.x+12,w-tw-8)).toFixed(1)+'px';
+    o.L.tag.style.top=Math.min(y,h-(sm?66:22)).toFixed(1)+'px';
+  });
+}
+function syncAids(){
+  var flat=state.explode<0.01, real=state.mode==='real';
+  ground.visible=state.ground&&flat&&!real;
+  earth.visible=state.ground&&flat&&real;
+  ruler.visible=state.levels&&flat;
+  $('labels').hidden=!ruler.visible;
+  redraw();
+}
+
+/* ---------- กล้อง ---------- */
+var VIEWS={
+  iso:  {t:[0,-6.2,0], dir:[0.62,0.40,0.68], r:22},
+  above:{t:[0,3.2,0],  dir:[0.60,0.40,0.69], r:18},
+  under:{t:[0,-10.5,0],dir:[0.66,0.11,0.74], r:17.5},
+  top:  {t:[0,4,0],    dir:[0,1,0.0012],     r:18.5},
+  front:{t:[0,-5.8,0], dir:[0,0.05,1],       r:21},
+  side: {t:[0,-5.8,0], dir:[-1,0.05,0],      r:19}
+};
+var anim=null;
+function viewPose(name){
+  var v=VIEWS[name], vf=camera.fov*Math.PI/180, hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
+  var ex=state.explode;
+  var dist=(v.r+6.5*ex)/Math.sin(Math.min(vf,hf)/2);
+  var t=new THREE.Vector3().fromArray(v.t), d=new THREE.Vector3().fromArray(v.dir).normalize();
+  t.y+=ex;
+  return {t:t,p:t.clone().addScaledVector(d,dist)};
+}
+function goView(name,instant){
+  var to=viewPose(name);state.view=name;
+  Array.prototype.forEach.call($('views').children,function(b){b.setAttribute('aria-pressed',b.dataset.v===name)});
+  if(instant||reduce){camera.position.copy(to.p);controls.target.copy(to.t);controls.update();anim=null;redraw();return}
+  anim={t0:performance.now(),dur:900,p0:camera.position.clone(),q0:controls.target.clone(),p1:to.p,q1:to.t};
+}
+$('views').addEventListener('click',function(ev){var b=ev.target.closest('button');if(b)goView(b.dataset.v)});
+controls.addEventListener('change',redraw);
+controls.addEventListener('start',function(){
+  anim=null;state.view=null;$('hint').classList.add('gone');
+  Array.prototype.forEach.call($('views').children,function(b){b.setAttribute('aria-pressed','false')});
+});
+
+/* ---------- ลำดับก่อสร้าง: เข็ม → ฐานราก → ตอม่อ/คานคอดิน → ชั้น 1 → ชั้น 2 ---------- */
+var seq=null, seqEndTimer=0;
+function seqStart(){
+  seqStop();
+  select(null);setFocus(null);$('searchMsg').textContent='';
+  exAnim=null;state.solo=null;$('explode').value=0;setExplode(0);
+  LAYERS.forEach(function(L){if(!L.visible)setLayer(L,true)});syncTags();
+  var plan=[],phases=[],t=500;
+  ['pile','cap','gnd','f1','f2'].forEach(function(k,pi){
+    var L=layerBy[k], list=items.filter(function(it){return it.layer===k});
+    list.sort(function(a,b){
+      var ka=a.kind==='beam'?1:0, kb=b.kind==='beam'?1:0;if(ka!==kb)return ka-kb;      /* เสาก่อนคาน */
+      if(ka&&Math.abs(a.d.zt-b.d.zt)>0.3)return a.d.zt-b.d.zt;                        /* คานต่ำก่อนสูง */
+      return (a.base.x-a.base.z)-(b.base.x-b.base.z);                                 /* ไล่จากมุมหนึ่งไปอีกมุม */
+    });
+    list.forEach(function(it,i){
+      plan.push({it:it,t0:t+L.dur*0.86*i/list.length,d:k==='pile'?700:430,drop:k==='pile'?8:1.5});
+      it.mesh.visible=false;
+    });
+    phases.push({t0:t,n:pi+1,text:L.seq+' '+list.length+' '+L.unit});
+    t+=L.dur+500;
+  });
+  seq={start:performance.now(),plan:plan,phases:phases,total:t,cur:-1};
+  clearTimeout(seqEndTimer);
+  $('play').setAttribute('aria-pressed','true');$('play').textContent='หยุด';
+  $('hint').classList.add('gone');$('seqCap').hidden=false;
+  if(small)setSheet(false);
+  goView('iso');
+  controls.autoRotate=!reduce;
+}
+function seqTick(now){
+  var e=now-seq.start, i;
+  for(i=0;i<seq.plan.length;i++){
+    var p=seq.plan[i], m=p.it.mesh, k=(e-p.t0)/p.d;
+    if(k<=0){if(m.visible)m.visible=false;continue}
+    m.visible=true;
+    if(k>=1){m.position.y=p.it.base.y;continue}
+    m.position.y=p.it.base.y+p.drop*Math.pow(1-k,3);
+  }
+  var cur=0;for(i=0;i<seq.phases.length;i++)if(e>=seq.phases[i].t0)cur=i;
+  if(cur!==seq.cur){seq.cur=cur;$('seqSt').textContent='ขั้นที่ '+seq.phases[cur].n+' / '+seq.phases.length;$('seqTx').textContent=seq.phases[cur].text}
+  $('seqBar').style.width=Math.min(100,e/seq.total*100).toFixed(1)+'%';
+  dirty=true;
+  if(e>=seq.total){
+    seqStop();
+    $('seqSt').textContent='เสร็จงานโครงสร้าง';$('seqTx').textContent='รวม '+items.length+' ชิ้น';$('seqBar').style.width='100%';
+    $('seqCap').hidden=false;seqEndTimer=setTimeout(function(){$('seqCap').hidden=true},3200);
+  }
+}
+function seqStop(){
+  if(!seq)return;
+  seq=null;controls.autoRotate=false;
+  items.forEach(function(it){it.mesh.visible=true;it.mesh.position.copy(it.base)});
+  $('play').setAttribute('aria-pressed','false');$('play').textContent='ลำดับก่อสร้าง';
+  $('seqCap').hidden=true;redraw();
+}
+$('play').addEventListener('click',function(){if(seq)seqStop();else seqStart()});
+
+/* ---------- ชี้/กดชิ้นส่วน ---------- */
+var ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), down=null;
+function pick(ev){
+  var r=renderer.domElement.getBoundingClientRect();
+  ndc.set((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height*2-1));
+  ray.setFromCamera(ndc,camera);
+  var list=meshes.filter(function(m){var it=m.userData.it;return m.visible&&!it.ghost&&layerBy[it.layer].visible});
+  var hit=ray.intersectObjects(list,false)[0];
+  return hit?hit.object.userData.it:null;
+}
+var cv=renderer.domElement;
+cv.addEventListener('pointerdown',function(ev){down={x:ev.clientX,y:ev.clientY,t:performance.now()};$('tip').hidden=true});
+cv.addEventListener('pointerup',function(ev){
+  if(!down)return;var dx=ev.clientX-down.x,dy=ev.clientY-down.y;var quick=performance.now()-down.t<600;down=null;
+  if(dx*dx+dy*dy>36||!quick)return;
+  select(pick(ev));$('hint').classList.add('gone');
+});
+var hoverEv=null;
+cv.addEventListener('pointermove',function(ev){if(ev.pointerType==='mouse'&&!ev.buttons)hoverEv=ev});
+cv.addEventListener('pointerleave',function(){hoverEv=null;$('tip').hidden=true;cv.style.cursor=''});
+function doHover(){
+  if(!hoverEv)return;var ev=hoverEv;hoverEv=null;
+  var it=pick(ev),tip=$('tip');
+  cv.style.cursor=it?'pointer':'';
+  if(!it){tip.hidden=true;return}
+  tip.textContent=it.mark+(it.sizeLabel&&it.kind!=='cap'?'  '+it.sizeLabel:'');
+  tip.style.left=ev.clientX+'px';tip.style.top=ev.clientY+'px';tip.hidden=false;
+}
+window.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(seq)seqStop();else if(state.sel)select(null);else if(state.focus)setFocus(null);else if(state.solo)soloLayer(layerBy[state.solo])}});
+
+/* ---------- วาด ---------- */
+var tmp=new THREE.Vector3();
+function placeLabels(){
+  if(!ruler.visible)return;
+  var w=stage.clientWidth,h=stage.clientHeight;
+  var shown=[];
+  tmp.set(0,0,0).project(camera);var midX=(tmp.x+1)/2*w;
+  levelLabels.forEach(function(l){
+    tmp.copy(l.pos).project(camera);
+    var ok=tmp.z<1&&tmp.z>-1&&tmp.x>-0.99&&tmp.x<0.99;
+    l.el.style.display=ok?'':'none';
+    if(ok){l.sx=(tmp.x+1)/2*w;l.sy=(1-tmp.y)/2*h;shown.push(l)}
+  });
+  shown.sort(function(a,b){return a.sy-b.sy});
+  /* มองจากบนลงมา ไม้บรรทัดหดเป็นจุด = ไม่ต้องโชว์ป้าย */
+  var flatView=shown.length<2||Math.abs(shown[shown.length-1].sy-shown[0].sy)<70;
+  $('labels').style.visibility=flatView?'hidden':'';
+  if(flatView)return;
+  /* ป้ายชี้ออกนอกอาคาร ถ้าฝั่งนั้นที่ไม่พอ (ตกขอบจอ/ไปอยู่ใต้แผงซ้าย) ให้กลับไปอีกฝั่ง */
+  var maxW=0,minX=1e9,maxX=-1e9;
+  shown.forEach(function(l){maxW=Math.max(maxW,l.el.offsetWidth);minX=Math.min(minX,l.sx);maxX=Math.max(maxX,l.sx)});
+  var fitR=maxX+maxW<w-4, fitL=minX-maxW>(w>820?316:4);
+  var right=shown[0].sx>=midX?(fitR||!fitL):(!fitL&&fitR);
+  var last=-1e9;
+  shown.forEach(function(l){
+    var y=Math.max(l.sy,last+15);last=y;
+    l.el.style.left=l.sx.toFixed(1)+'px';l.el.style.top=y.toFixed(1)+'px';
+    l.el.classList.toggle('r',right);
+  });
+}
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  /* จอกว้าง: เลื่อนภาพไปทางขวาครึ่งความกว้างแผงซ้าย ให้อาคารอยู่กลางพื้นที่ว่าง */
+  if(w>820)camera.setViewOffset(w,h,-154,0,w,h);else camera.clearViewOffset();
+  camera.updateProjectionMatrix();redraw();
+}
+window.addEventListener('resize',resize);
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function frame(now){
+  requestAnimationFrame(frame);
+  if(exAnim){
+    var ke=Math.max(0,Math.min(1,(now-exAnim.t0)/exAnim.dur)),ve=exAnim.a+(exAnim.b-exAnim.a)*ease(ke);
+    $('explode').value=Math.round(ve*100);setExplode(ve,true);if(ke>=1)exAnim=null;
+  }
+  if(anim){
+    var k=Math.max(0,Math.min(1,(now-anim.t0)/anim.dur)),e=ease(k);
+    camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.q0,anim.q1,e);
+    if(k>=1)anim=null;dirty=true;
+  }
+  if(seq)seqTick(now);
+  controls.update();
+  sky.position.copy(camera.position);
+  doHover();
+  if(dirty){
+    dirty=false;
+    earthBand.visible=(camera.position.y-controls.target.y)/camera.position.distanceTo(controls.target)>0.06;
+    renderer.render(scene,camera);placeLabels();placeTags();
+  }
+}
+
+resize();
+if(!small)setSheet(true);else $('legend').open=false;
+setMode('real');goView('iso',true);setExplode(0);
+if(!reduce){      /* เปิดหน้ามา กล้องค่อย ๆ โฉบเข้าหาอาคาร */
+  var to={p:camera.position.clone(),t:controls.target.clone()};
+  var off=to.p.clone().sub(to.t).applyAxisAngle(Yup,0.85).multiplyScalar(1.4);off.y*=1.25;
+  camera.position.copy(to.t).add(off);controls.update();
+  anim={t0:performance.now()+250,dur:2600,p0:camera.position.clone(),q0:to.t.clone(),p1:to.p,q1:to.t};
+}
+requestAnimationFrame(frame);
+window.__viewer={explodeTo:explodeTo,soloLayer:soloLayer,layerBy:layerBy,camera:camera,controls:controls,redraw:redraw,state:state,items:items,goView:goView,select:select,setFocus:setFocus,setMode:setMode,setExplode:setExplode,seqStart:seqStart,seqStop:seqStop,getSeq:function(){return seq},jump:function(ms){if(seq)seq.start-=ms}};
+})();
+</script>
+</body>
+</html>
