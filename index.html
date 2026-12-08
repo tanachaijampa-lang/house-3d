@@ -139,6 +139,48 @@ details[open] summary::after{content:"–"}
 #seqCap .tx{font:600 17px/1.3 var(--font);margin-top:1px}
 #seqCap .bar{height:3px;border-radius:2px;background:var(--soft);margin-top:9px;overflow:hidden}
 #seqCap .bar i{display:block;height:100%;width:0;background:var(--accent)}
+/* ลายน้ำ REVOTECH: ทับภาพ 3 มิติ อยู่ใต้ปุ่มและแผงทั้งหมด กดทะลุได้ */
+#wm{position:fixed;inset:0;z-index:1;pointer-events:none;display:grid;place-items:center;overflow:hidden;padding-left:308px}
+#wm span{font:600 clamp(46px,9.5vw,136px)/1 var(--font);letter-spacing:.16em;margin-right:-.16em;color:#fff;opacity:.24;transform:rotate(-16deg);white-space:nowrap;-webkit-user-select:none;user-select:none;text-shadow:0 0 2px rgba(0,0,0,.55),0 2px 12px rgba(0,0,0,.4)}
+body:not([data-mode="real"]) #wm span{color:#18222d;opacity:.11;text-shadow:none}
+.brand b{font-weight:600;letter-spacing:.06em;color:var(--ink)}
+#detail{position:fixed;inset:0;z-index:20;background:rgba(8,12,18,.62);display:grid;place-items:center;padding:16px}
+#detail .paper{background:#fbfaf6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='270'%3E%3Ctext x='220' y='148' text-anchor='middle' transform='rotate(-18 220 135)' font-family='Leelawadee UI,Tahoma,sans-serif' font-weight='600' font-size='46' letter-spacing='7' fill='%2318222d' fill-opacity='.06'%3EREVOTECH%3C/text%3E%3C/svg%3E");-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#1a232d;border-radius:12px;width:min(1040px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:18px 20px 14px;color-scheme:light}
+#detail header{display:flex;align-items:flex-start;gap:10px;border-bottom:1.5px solid #1a232d;padding-bottom:10px}
+#detail .kind{font-size:12.5px;color:#5a6673}
+#detail .wmk{font:600 12px var(--font);letter-spacing:.14em;color:#5a6673;margin-top:3px}
+#detail h2{margin:0;font:600 26px/1.15 var(--font);letter-spacing:-.01em}
+#detail .tools{margin-left:auto;display:flex;gap:6px;flex:none}
+#detail .tools button{border:1px solid #c9cfd6;background:#fff;color:#1a232d;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+#detail .tools button:hover{background:#eef1f4}
+#dvSub{margin:8px 0 0;font:500 12.5px/1.6 var(--mono);color:#3c4753}
+#dvViews{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:flex-start}
+.dv{margin:12px 0 0;max-width:100%}
+.dv figcaption{font:600 13.5px var(--font);margin-bottom:2px}
+.dv figcaption small{font-weight:400;font-size:12px;color:#5a6673;margin-left:8px}
+.dv .sc{overflow-x:auto;max-width:100%}
+.dv svg{display:block}
+.dv .more{font-size:11.5px;color:#5a6673;text-align:center;margin-top:2px}
+.dv .c{fill:#d8d6cf;stroke:#1a232d;stroke-width:1.6}
+.dv .cs{fill:url(#dvHatch);stroke:#1a232d;stroke-width:2}
+.dv .o{fill:#f1efea;stroke:#7a848f;stroke-width:1}
+.dv .x{fill:#bfbcb4;stroke:#59636e;stroke-width:1}
+.dv .h{fill:none;stroke:#59636e;stroke-width:1.1;stroke-dasharray:5 3}
+.dv .dm{fill:none;stroke:#14508c;stroke-width:.9}
+.dv .lvm{fill:#14508c}
+.dv .dt{font:500 11.5px var(--mono);fill:#14508c}
+.dv .lb{font:500 11.5px var(--font);fill:#2c3742}
+.dv .gl{stroke:#5d7a2c;stroke-width:1.5;stroke-dasharray:10 3 2 3}
+.dv .bk{fill:none;stroke:#1a232d;stroke-width:1.1}
+#dvNote{margin:12px 0 0;padding-top:8px;border-top:1px solid #d3d9df;font-size:12px;line-height:1.55;color:#5a6673}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>*:not(#detail){display:none!important}
+  #detail{position:static;display:block;background:none;padding:0}
+  #detail .paper{box-shadow:none;max-height:none;width:auto;overflow:visible;padding:0}
+  #detail .tools{display:none}
+  .dv .sc{overflow:visible}
+}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
 
 @media (max-width:820px){
@@ -168,18 +210,20 @@ details[open] summary::after{content:"–"}
   #seqCap{bottom:58px;min-width:0;width:calc(100% - 16px)}
   .lv{font-size:10.5px}.lv b{display:none}
 }
+@media (max-width:820px){#wm{padding-left:0}#detail{padding:0}#detail .paper{border-radius:0;width:100%;height:100%;padding:14px 12px}#detail h2{font-size:22px}}
 @media (prefers-reduced-motion:reduce){#panel,#hint{transition:none}}
 </style>
 </head>
 <body data-mode="real">
 <div id="stage"></div>
 <div id="labels"></div>
+<div id="wm" aria-hidden="true"><span>REVOTECH</span></div>
 <div id="tags" hidden></div>
 
 <div id="topbar">
   <div class="brand glass">
     <h1>โครงสร้างบ้าน 3 มิติ</h1>
-    <p>จากโมเดล Revit · หน่วยเมตร · <span id="total"></span></p>
+    <p><b>REVOTECH</b> · หน่วยเมตร · <span id="total"></span></p>
   </div>
   <div class="spacer"></div>
   <button id="play" class="glass" aria-pressed="false">ลำดับก่อสร้าง</button>
@@ -260,6 +304,21 @@ details[open] summary::after{content:"–"}
   <dl id="cRows"></dl>
   <div class="acts" id="cActs"></div>
   <p class="rid" id="cRid"></p>
+</div>
+
+<div id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="dvMark">
+  <div class="paper">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <pattern id="dvHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e6e4dd"/><line x1="0" y1="0" x2="0" y2="7" stroke="#8b949d" stroke-width="1.2"/></pattern>
+    </defs></svg>
+    <header>
+      <div><div class="kind" id="dvKind"></div><h2 id="dvMark"></h2><div class="wmk">REVOTECH</div></div>
+      <div class="tools"><button type="button" id="dvPrint">พิมพ์</button><button type="button" id="dvClose">ปิด</button></div>
+    </header>
+    <p id="dvSub"></p>
+    <div id="dvViews"></div>
+    <p id="dvNote"></p>
+  </div>
 </div>
 
 <div id="tip" hidden></div>
@@ -601,11 +660,84 @@ var earth=new THREE.Group(), earthBand=null;
 (function(){
   var yb=Math.min.apply(null,D.piles.map(function(p){return p.zb}))-0.7, pf=Math.min.apply(null,D.caps.map(function(c){return c.zb}))-0.12, mg=0.9;
   var px0=capExt.x0-CX-mg, px1=capExt.x1-CX+mg, pz0=-(capExt.y1-CY)-mg, pz1=-(capExt.y0-CY)+mg;
-  var soilMap=toTex(soilTex('#7a6049',21),true), pitMap=toTex(soilTex('#927a5f',22),true), grassMap=toTex(grassTex(),true,1/4);
-  var mGrass=new THREE.MeshStandardMaterial({map:grassMap,roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.35});
+  var bw=bx1-bx0, bd=bz1-bz0, bh=G-yb, maxA=renderer.capabilities.getMaxAnisotropy();
+  function nz(x,W,H,n,alpha,rand,mode){
+    var m=Math.max(2,Math.round(n*H/W)),c=document.createElement('canvas');c.width=n;c.height=m;
+    var cx=c.getContext('2d'),im=cx.createImageData(n,m);
+    for(var i=0;i<n*m;i++){var v=rand()*255|0;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}
+    cx.putImageData(im,0,0);
+    x.save();x.globalAlpha=alpha;x.globalCompositeOperation=mode;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c,0,0,W,H);x.restore();
+  }
+  /* ผิวดิน: วาดทั้งผืนครั้งเดียว ไม่ปูลายซ้ำ — หญ้าเป็นหย่อม เข้ม-อ่อน-แห้ง · รอบบ่อขุดเป็นลานดินที่ถูกเหยียบ */
+  function topTex(){
+    var S=small?1024:2048,r=rng(31),c=mkCanvas(S),x=c.getContext('2d'),i,kx=S/bw,kz=S/bd;
+    x.fillStyle='#55683d';x.fillRect(0,0,S,S);
+    x.setTransform(kx,0,0,kz,-bx0*kx,-bz0*kz);            /* จากนี้วาดเป็นเมตรจริง */
+    for(i=0;i<300;i++){
+      var wx=bx0+r()*bw,wz=bz0+r()*bd,rad=0.7+r()*r()*3.4,t=r(),col=t<.4?'58,80,42':(t<.75?'108,116,60':'136,124,80');
+      var g=x.createRadialGradient(wx,wz,0,wx,wz,rad);g.addColorStop(0,'rgba('+col+','+(0.14+r()*0.2)+')');g.addColorStop(1,'rgba('+col+',0)');
+      x.fillStyle=g;x.fillRect(wx-rad,wz-rad,rad*2,rad*2);
+    }
+    x.lineWidth=0.028;
+    for(i=0;i<(small?12000:42000);i++){
+      var gx=bx0+r()*bw,gz=bz0+r()*bd,l=0.05+r()*0.11,u=r();
+      x.strokeStyle=u<.34?'rgba(146,170,84,.30)':(u<.68?'rgba(40,66,28,.32)':'rgba(186,172,98,.20)');
+      x.beginPath();x.moveTo(gx,gz);x.lineTo(gx+(r()-.5)*0.07,gz-l);x.stroke();
+    }
+    x.lineJoin='round';
+    [6.6,5.4,4.2,3.0].forEach(function(w){x.strokeStyle='rgba(140,116,90,.13)';x.lineWidth=w;x.strokeRect(px0,pz0,px1-px0,pz1-pz0)});
+    x.strokeStyle='rgba(144,120,93,.92)';x.lineWidth=1.7;x.strokeRect(px0,pz0,px1-px0,pz1-pz0);
+    for(i=0;i<(small?2200:5200);i++){
+      var qx=px0-3.6+r()*(px1-px0+7.2),qz=pz0-3.6+r()*(pz1-pz0+7.2);
+      var ddx=Math.max(px0-qx,0,qx-px1),ddz=Math.max(pz0-qz,0,qz-pz1),dd=Math.sqrt(ddx*ddx+ddz*ddz);
+      if(dd>3.6||r()>Math.pow(1-dd/3.6,1.5))continue;
+      var v=r();x.fillStyle=v<.55?'rgba(150,126,97,'+(0.2+r()*0.3)+')':(v<.85?'rgba(112,92,70,'+(0.15+r()*0.25)+')':'rgba(178,160,128,'+(0.12+r()*0.2)+')');
+      x.beginPath();x.arc(qx,qz,0.1+r()*r()*0.5,0,7);x.fill();
+    }
+    x.setTransform(1,0,0,1,0,0);
+    [[6,.3],[18,.3],[60,.26],[200,.2]].forEach(function(o){noiseLayer(x,S,o[0],o[1],r,'soft-light')});
+    noiseLayer(x,S,S,0.14,r,'overlay');
+    var tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=maxA;
+    tx.repeat.set(1/bw,1/bd);tx.offset.set(-bx0/bw,bz1/bd);return tx;
+  }
+  /* หน้าตัดดิน: หน้าดินเข้มบาง ๆ แล้วเป็นชั้นดินไล่ลงไป ยิ่งลึกยิ่งเข้ม (ภาพจำลอง ไม่ใช่ผลเจาะสำรวจ) */
+  function strataTex(){
+    var W=small?1024:2048,H=W/2,r=rng(21),c=document.createElement('canvas');c.width=W;c.height=H;
+    var x=c.getContext('2d'),i,j,TAU=6.2832,u=H/512;
+    var bands=[[0,'#4a392a'],[0.42/bh,'#80634a'],[0.09,'#8c7154'],[0.2,'#87725b'],[0.34,'#7d6d5b'],[0.52,'#76695b'],[0.72,'#6d6257'],[0.88,'#655b51']];
+    x.fillStyle=bands[0][1];x.fillRect(0,0,W,H);
+    for(i=1;i<bands.length;i++){
+      var y0=bands[i][0]*H,a1=(i>1?5+r()*9:1.2)*u,a2=(i>1?2+r()*4:0.8)*u,n1=1+(r()*3|0),n2=4+(r()*6|0),p1=r()*TAU,p2=r()*TAU;
+      x.fillStyle=bands[i][1];
+      [[-5*u*(i>1?1:0.3),.5],[0,1]].forEach(function(o){
+        x.globalAlpha=o[1];x.beginPath();x.moveTo(0,H);
+        for(j=0;j<=W;j+=8)x.lineTo(j,y0+o[0]+a1*Math.sin(j/W*TAU*n1+p1)+a2*Math.sin(j/W*TAU*n2+p2));
+        x.lineTo(W,H);x.closePath();x.fill();
+      });
+      x.globalAlpha=1;
+    }
+    for(i=0;i<(small?170:340);i++){
+      var yy=r()*H,len=(0.04+r()*0.28)*W,xx=r()*W-len/2;
+      x.strokeStyle=r()<.5?'rgba(255,236,205,'+(0.03+r()*0.06)+')':'rgba(25,18,12,'+(0.04+r()*0.09)+')';
+      x.lineWidth=(1+r()*2)*u;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+len,yy+(r()-.5)*6*u);x.stroke();
+    }
+    [[10,.26],[32,.26],[100,.22],[320,.18]].forEach(function(o){nz(x,W,H,o[0],o[1],r,'soft-light')});
+    nz(x,W,H,W,0.15,r,'overlay');
+    for(i=0;i<(small?350:900);i++){
+      var v=r();x.fillStyle=v>.5?'rgba(226,210,186,'+(0.10+r()*0.22)+')':'rgba(30,22,14,'+(0.12+r()*0.25)+')';
+      x.beginPath();x.ellipse(r()*W,r()*H,(0.6+r()*r()*3.4)*u,(0.5+r()*r()*2)*u,r()*3,0,7);x.fill();
+    }
+    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(10,8,6,0)');g.addColorStop(0.5,'rgba(10,8,6,.10)');g.addColorStop(1,'rgba(10,8,6,.34)');
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    var tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=maxA;tx.wrapS=THREE.RepeatWrapping;return tx;
+  }
+  var pitMap=toTex(soilTex('#927a5f',22),true);
+  var mGrass=new THREE.MeshStandardMaterial({map:topTex(),roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.3});
   var mUnder=new THREE.MeshBasicMaterial({map:toTex(soilTex('#5a4636',23),true,1/3),color:lin(0x9a8f86),side:THREE.BackSide});
   var mPit=new THREE.MeshStandardMaterial({map:pitMap,roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.35});
-  var mWall=new THREE.MeshStandardMaterial({map:soilMap,roughness:1,metalness:0,side:THREE.BackSide,vertexColors:true,envMap:envTex,envMapIntensity:0.3});
+  var mBand=new THREE.MeshStandardMaterial({map:toTex(soilTex('#5c4937',24),true,1/2),roughness:1,metalness:0,envMap:envTex,envMapIntensity:0.3});
+  var mWall=new THREE.MeshStandardMaterial({map:strataTex(),roughness:1,metalness:0,side:THREE.BackSide,envMap:envTex,envMapIntensity:0.3,emissive:lin(0x8a7a6a),emissiveIntensity:0.22});mWall.emissiveMap=mWall.map;
+  var mBottom=new THREE.MeshBasicMaterial({color:lin(0x2a231d),side:THREE.BackSide}), mOff=new THREE.MeshBasicMaterial({visible:false});
   /* ผิวดินมีช่องบ่อขุด */
   var sh=new THREE.Shape();sh.moveTo(bx0,-bz1);sh.lineTo(bx1,-bz1);sh.lineTo(bx1,-bz0);sh.lineTo(bx0,-bz0);sh.closePath();
   var hole=new THREE.Path();hole.moveTo(px0,-pz1);hole.lineTo(px0,-pz0);hole.lineTo(px1,-pz0);hole.lineTo(px1,-pz1);hole.closePath();sh.holes.push(hole);
@@ -619,19 +751,14 @@ var earth=new THREE.Group(), earthBand=null;
   [[pw,0,cx,pz0],[pw,Math.PI,cx,pz1],[pd,Math.PI/2,px0,cz],[pd,-Math.PI/2,px1,cz]].forEach(function(w){
     var m=new THREE.Mesh(planeGeo(w[0],ph,3),mPit);m.rotation.y=w[1];m.position.set(w[2],(G+pf)/2,w[3]);m.receiveShadow=true;earth.add(m);
   });
-  /* เปลือกก้อนดิน: เห็นเฉพาะผนังด้านในฝั่งไกลและพื้นล่าง ยิ่งลึกยิ่งเข้ม */
-  var bw=bx1-bx0, bd=bz1-bz0, bh=G-yb, bg=boxGeo(bw,bh,bd,rng(5));
-  var pos=bg.attributes.position,col=new Float32Array(pos.count*3);
-  for(var i=0;i<pos.count;i++){var k=pos.getY(i)>0?1.0:0.42;col[i*3]=col[i*3+1]=col[i*3+2]=k}
-  bg.setAttribute('color',new THREE.BufferAttribute(col,3));
-  var shell=new THREE.Mesh(bg,[mWall,mWall,new THREE.MeshBasicMaterial({visible:false}),mWall,mWall,mWall]);
+  /* เปลือกก้อนดิน: เห็นเฉพาะผนังด้านในฝั่งไกลและพื้นล่าง · ผนังแต่ละด้านใช้ลายชั้นดินเต็มผืน 1 รอบ มุมจึงต่อกันพอดี */
+  var shell=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),[mWall,mWall,mOff,mBottom,mWall,mWall]);
   shell.position.set((bx0+bx1)/2,(G+yb)/2,(bz0+bz1)/2);shell.receiveShadow=true;earth.add(shell);
-  var band=boxGeo(bw,0.45,bd,rng(6)), off={visible:false};
-  earthBand=new THREE.Mesh(band,[mPit,mPit,new THREE.MeshBasicMaterial(off),new THREE.MeshBasicMaterial(off),mPit,mPit]);
-  earthBand.position.set((bx0+bx1)/2,G-0.225,(bz0+bz1)/2);earth.add(earthBand);
+  earthBand=new THREE.Mesh(boxGeo(bw,0.5,bd,rng(6)),[mBand,mBand,mOff,mOff,mBand,mBand]);
+  earthBand.position.set((bx0+bx1)/2,G-0.25,(bz0+bz1)/2);earth.add(earthBand);
   /* เส้นขอบผิวดิน */
   var pts=[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1],[bx0,bz0]].map(function(p){return new THREE.Vector3(p[0],G+0.01,p[1])});
-  earth.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe8dcc0,transparent:true,opacity:0.5})));
+  earth.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe8dcc0,transparent:true,opacity:0.35})));
 })();
 scene.add(earth);
 
@@ -768,6 +895,8 @@ function select(it){
   redraw();
 }
 var KIND={beam:'คาน',col:'เสา',cap:'ฐานราก',pile:'เสาเข็ม',slab:'พื้น',stair:'บันได'};
+function kindText(it){return (it.kind==='cap'||it.kind==='pile')?KIND[it.kind]:KIND[it.kind]+' · '+layerBy[it.layer].name}
+var cardRows=[];
 function showCard(it){
   var d=it.d, rows=[];
   function row(k,v,unit){rows.push([k,v,unit||''])}
@@ -798,7 +927,7 @@ function showCard(it){
     row('ความยาวเข็ม',f2(d.zt-d.zb),'ม.');
     row('ระดับหัวเข็ม',fmtLv(d.zt));row('ระดับปลายเข็ม',fmtLv(d.zb));
   }
-  $('cKind').textContent=(it.kind==='cap'||it.kind==='pile')?KIND[it.kind]:KIND[it.kind]+' · '+layerBy[it.layer].name;
+  $('cKind').textContent=kindText(it);
   $('cMark').textContent=it.mark;
   $('cSw').style.background=state.mode!=='real'?'#'+colorOf(it).getHexString():'#bcbbb7';
   var dl=$('cRows');dl.textContent='';
@@ -808,7 +937,9 @@ function showCard(it){
     if(r[2]){var s=document.createElement('small');s.textContent=r[2];dd.appendChild(s)}
     dl.appendChild(dt);dl.appendChild(dd);
   });
+  cardRows=rows;
   var acts=$('cActs');acts.textContent='';
+  acts.appendChild(actBtn('แบบขยาย',function(){openDetail(it)}));
   var nm=markCount[it.kind+':'+it.mark];
   if(nm>1)acts.appendChild(actBtn('ดู '+it.mark+' ทั้ง '+nm+' ชิ้น',function(){setFocus({type:'mark',kind:it.kind,mark:it.mark})}));
   if(it.kind==='beam'||it.kind==='col'){
@@ -819,6 +950,271 @@ function showCard(it){
   $('card').hidden=false;
 }
 function actBtn(text,fn){var b=document.createElement('button');b.className='btn';b.type='button';b.textContent=text;b.addEventListener('click',fn);return b}
+
+/* ---------- แบบขยายชิ้นส่วน: รูป 2 มิติบอกระยะและระดับ วาดจากข้อมูลชุดเดียวกับภาพ 3 มิติ ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+/* กระดาษวาด: (x0,y0)-(x1,y1) เป็นเมตร แกน y ชี้ขึ้น · pad = [บน,ขวา,ล่าง,ซ้าย] เป็น px */
+function Dw(x0,y0,x1,y1,maxW,maxH,pad){
+  var s=Math.min((maxW-pad[3]-pad[1])/(x1-x0),(maxH-pad[0]-pad[2])/(y1-y0));
+  var W=Math.round((x1-x0)*s+pad[3]+pad[1]),H=Math.round((y1-y0)*s+pad[0]+pad[2]),o=[];
+  function X(x){return +(pad[3]+(x-x0)*s).toFixed(1)}
+  function Y(y){return +(pad[0]+(y1-y)*s).toFixed(1)}
+  var d={s:s,X:X,Y:Y,
+    rect:function(xa,ya,xb,yb,cls){o.push('<rect class="'+cls+'" x="'+X(Math.min(xa,xb))+'" y="'+Y(Math.max(ya,yb))+'" width="'+(Math.abs(xb-xa)*s).toFixed(1)+'" height="'+(Math.abs(yb-ya)*s).toFixed(1)+'"/>')},
+    poly:function(pts,cls){o.push('<polygon class="'+cls+'" points="'+pts.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'"/>')},
+    circ:function(x,y,r,cls){o.push('<circle class="'+cls+'" cx="'+X(x)+'" cy="'+Y(y)+'" r="'+(r*s).toFixed(1)+'"/>')},
+    line:function(xa,ya,xb,yb,cls){o.push('<line class="'+cls+'" x1="'+X(xa)+'" y1="'+Y(ya)+'" x2="'+X(xb)+'" y2="'+Y(yb)+'"/>')},
+    txt:function(px,py,str,cls,anchor,rot){o.push('<text class="'+cls+'" x="'+px.toFixed(1)+'" y="'+py.toFixed(1)+'"'+(anchor?' text-anchor="'+anchor+'"':'')+(rot?' transform="rotate('+rot+' '+px.toFixed(1)+' '+py.toFixed(1)+')"':'')+'>'+esc(str)+'</text>')},
+    raw:function(v){o.push(v)},
+    /* เส้นบอกระยะ: off = ระยะ px จากแนวที่วัด (บวก = ลงล่าง/ไปขวา) */
+    dimH:function(xa,xb,y,off,label){
+      var a=X(xa),b=X(xb),yy=Y(y)+off,e=off>0?1:-1;
+      o.push('<path class="dm" d="M'+a+' '+(Y(y)+4*e)+'V'+(yy+4*e)+'M'+b+' '+(Y(y)+4*e)+'V'+(yy+4*e)+'M'+(a-4)+' '+yy+'H'+(b+4)+'M'+(a-3)+' '+(yy+3)+'l6 -6M'+(b-3)+' '+(yy+3)+'l6 -6"/>');
+      d.txt((a+b)/2,yy-4,label,'dt','middle');
+    },
+    dimV:function(ya,yb,x,off,label){
+      var a=Math.max(Y(ya),Y(yb)),b=Math.min(Y(ya),Y(yb)),xx=X(x)+off,e=off>0?1:-1;
+      o.push('<path class="dm" d="M'+(X(x)+4*e)+' '+a+'H'+(xx+4*e)+'M'+(X(x)+4*e)+' '+b+'H'+(xx+4*e)+'M'+xx+' '+(a+4)+'V'+(b-4)+'M'+(xx-3)+' '+(a+3)+'l6 -6M'+(xx-3)+' '+(b+3)+'l6 -6"/>');
+      d.txt(xx-4,(a+b)/2,label,'dt','middle',-90);
+    },
+    /* ป้ายระดับแบบสามเหลี่ยมชี้ */
+    lev:function(y,px,label,right){
+      var yy=Y(y);
+      o.push('<path class="lvm" d="M'+px+' '+yy+'l-5 -7h10z"/><path class="dm" d="M'+(px-(right?6:26))+' '+yy+'H'+(px+(right?26:6))+'"/>');
+      d.txt(px+(right?9:-9),yy-9,label,'dt',right?'start':'end');
+    },
+    /* รอยตัดย่อ (ชิ้นยาวต่อไปอีก) */
+    brk:function(xa,xb,y){var a=X(xa)-5,b=X(xb)+5,yy=Y(y),m=(a+b)/2;o.push('<path class="bk" d="M'+a+' '+yy+'H'+(m-5)+'l3 -6l4 12l3 -6H'+b+'"/>')},
+    svg:function(){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+o.join('')+'</svg>'}
+  };
+  return d;
+}
+/* รายการระดับด้านขวาของรูป: รวมระดับเดียวกันเป็นบรรทัดเดียว ป้ายที่ชิดกันเกินจะขยับลงพร้อมเส้นโยง */
+function levMerge(list){
+  var m=[];
+  list.map(function(e){return {y:e.y===undefined?e.z:e.y,z:e.z,s:e.s}}).sort(function(a,b){return b.y-a.y}).forEach(function(e){
+    var p=m[m.length-1];
+    if(p&&Math.abs(p.y-e.y)<0.004&&Math.abs(p.z-e.z)<0.004){if(p.s.indexOf(e.s)<0)p.s+=' · '+e.s}else m.push(e);
+  });
+  return m;
+}
+function levPad(m){var n=0;m.forEach(function(e){n=Math.max(n,(fmtLv(e.z)+'  '+e.s).length)});return Math.round(44+n*7.2)}
+function levDraw(d,xr,m){
+  var x0=d.X(xr)+3,last=-1e9;
+  m.forEach(function(e){
+    var yy=d.Y(e.y),ty=Math.max(yy,last+15);last=ty;
+    d.raw('<path class="dm" d="M'+x0+' '+yy+'h10L'+(x0+20)+' '+ty+'h5"/>');
+    d.txt(x0+29,ty+4,fmtLv(e.z)+'  '+e.s,'dt','start');
+  });
+}
+function uniqSorted(a){var o=[];a.slice().sort(function(p,q){return p-q}).forEach(function(v){if(!o.length||v-o[o.length-1]>0.005)o.push(v)});return o}
+function beamAxis(b){var ax=b.p0[0],ay=b.p0[1],dx=b.p1[0]-ax,dy=b.p1[1]-ay,L=Math.sqrt(dx*dx+dy*dy)||1;return {ax:ax,ay:ay,dx:dx/L,dy:dy/L,L:L}}
+function beamZ(b,t,L){var k=Math.max(0,Math.min(1,t/L));return b.p0[2]+(b.p1[2]-b.p0[2])*k}
+/* เสา c อยู่บนแนวคาน b ไหม — คืนตำแหน่งตามแนวคาน (t) ครึ่งความกว้างเสาตามแนวคาน (hw) และระดับหลังคานตรงนั้น */
+function colOnBeam(c,b,A){
+  var cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2,sx=c.x1-c.x0,sy=c.y1-c.y0;
+  var t=(cx-A.ax)*A.dx+(cy-A.ay)*A.dy,off=Math.abs((cy-A.ay)*A.dx-(cx-A.ax)*A.dy);
+  var hw=(Math.abs(A.dx)*sx+Math.abs(A.dy)*sy)/2,hn=(Math.abs(A.dy)*sx+Math.abs(A.dx)*sy)/2;
+  if(off>hn+b.w/2+0.02||t<-hw-0.02||t>A.L+hw+0.02)return null;
+  var z=beamZ(b,t,A.L);
+  if(c.zt<z-b.d-0.05||c.zb>z+0.05)return null;
+  return {t:t,hw:hw,z:z};
+}
+function dvBeam(it){
+  var b=it.d,A=beamAxis(b),L=A.L,z0=b.p0[2],z1=b.p1[2],zmax=Math.max(z0,z1),zmin=Math.min(z0,z1)-b.d,slope=Math.abs(z0-z1)>0.005;
+  var grp=[],cross=[];
+  D.cols.forEach(function(c){
+    var h=colOnBeam(c,b,A);if(!h)return;
+    var g=null;grp.forEach(function(q){if(Math.abs(q.t-h.t)<0.05)g=q});
+    if(g){g.zb=Math.min(g.zb,c.zb);g.zt=Math.max(g.zt,c.zt);g.hw=Math.max(g.hw,h.hw);if(g.m.indexOf(c.m)<0)g.m.push(c.m)}
+    else grp.push({t:h.t,hw:h.hw,zb:c.zb,zt:c.zt,m:[c.m]});
+  });
+  grp.sort(function(a,q){return a.t-q.t});
+  D.beams.forEach(function(o){
+    if(o===b)return;
+    var B=beamAxis(o),cr=A.dx*B.dy-A.dy*B.dx;if(Math.abs(cr)<0.3)return;
+    var rx=B.ax-A.ax,ry=B.ay-A.ay,t=(rx*B.dy-ry*B.dx)/cr,u=(rx*A.dy-ry*A.dx)/cr;
+    if(t<-o.w/2-0.03||t>L+o.w/2+0.03||u<-b.w/2-0.03||u>B.L+b.w/2+0.03)return;
+    var zo=beamZ(o,u,B.L),zt=beamZ(b,t,L);
+    if(zo<zt-b.d-0.02||zo-o.d>zt+0.02)return;
+    cross.push({o:o,t:Math.max(0,Math.min(L,t)),z:zo});
+  });
+  cross.sort(function(a,q){return a.t-q.t});
+  var base=zmin-0.95,d=Dw(-0.6,base,L+0.6,zmax+0.8,900,340,[36,slope?72:26,82,72]);
+  grp.forEach(function(g){
+    var lo=Math.max(g.zb,zmin-0.8),hi=Math.min(g.zt,zmax+0.65),bz=beamZ(b,g.t,L);
+    d.rect(g.t-g.hw,lo,g.t+g.hw,hi,'o');
+    if(g.zb<lo-0.01)d.brk(g.t-g.hw,g.t+g.hw,lo);
+    if(g.zt>hi+0.01)d.brk(g.t-g.hw,g.t+g.hw,hi);
+    if(lo<bz-b.d-0.1)d.txt(d.X(g.t),d.Y(lo)+16,g.m.join('/'),'lb','middle');
+    else d.txt(d.X(g.t),d.Y(hi)-(g.zt>hi+0.01?15:8),g.m.join('/'),'lb','middle');
+  });
+  d.poly([[0,z0],[L,z1],[L,z1-b.d],[0,z0-b.d]],'c');
+  var lastX=-1e9,up=0;
+  cross.forEach(function(k){
+    var o=k.o,px=d.X(k.t);
+    d.rect(k.t-o.w/2,k.z-o.d,k.t+o.w/2,k.z,'x');
+    up=(px-lastX<36)?(up?0:1):0;lastX=px;
+    d.txt(px,d.Y(Math.max(k.z,beamZ(b,k.t,L)))-6-up*12,o.m,'lb','middle');
+  });
+  var sup=grp.filter(function(g){return g.zb<beamZ(b,g.t,L)-0.05}),post=grp.length-sup.length;
+  var pts=sup.map(function(g){return Math.max(0,Math.min(L,g.t))});
+  if(!pts.length||pts[0]>0.35)pts.unshift(0);
+  if(pts[pts.length-1]<L-0.35)pts.push(L);
+  var chain=sup.length>0&&!(pts.length===2&&pts[0]===0&&pts[1]===L)&&pts.length>1;
+  if(chain)for(var i=1;i<pts.length;i++)if(pts[i]-pts[i-1]>0.05)d.dimH(pts[i-1],pts[i],base,30,f2(pts[i]-pts[i-1]));
+  d.dimH(0,L,base,chain?58:30,f2(L));
+  d.lev(z0,d.X(-0.6)-6,fmtLv(z0),false);
+  if(slope)d.lev(z1,d.X(L+0.6)+6,fmtLv(z1),true);
+  var m=0.06,e=Dw(-b.w/2-m,-b.d-m,b.w/2+m,m,260,300,[30,62,52,slope?30:80]);
+  e.rect(-b.w/2,-b.d,b.w/2,0,'cs');
+  e.dimH(-b.w/2,b.w/2,-b.d-m,26,f2(b.w));
+  e.dimV(-b.d,0,b.w/2+m,26,fmtD(b.d));
+  if(!slope){e.lev(0,e.X(-b.w/2-m)-6,fmtLv(b.zt),false);e.lev(-b.d,e.X(-b.w/2-m)-6,fmtLv(b.zt-b.d),false)}
+  var note=(sup.length?'เสารับใต้คาน '+sup.length+' จุด':'ไม่มีเสารับใต้คานโดยตรง')+(post?' · เสาตั้งบนคาน '+post+' ต้น':'')+(cross.length?' · มีคานอื่นมาชน '+cross.length+' เส้น':'')+(chain?' · ระยะช่วงวัดถึงกึ่งกลางเสา':'');
+  return [{t:'รูปด้านข้าง',n:note,svg:d.svg()},{t:'หน้าตัด',n:'กว้าง × ลึก'+(slope?'':' · ระดับหลังคานและท้องคาน'),svg:e.svg()}];
+}
+function dvCol(it){
+  var c=it.d,cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2,sx=c.x1-c.x0,sy=c.y1-c.y0,R=1.15,bs=[],byLv={};
+  D.beams.forEach(function(b){
+    var A=beamAxis(b),h=colOnBeam(c,b,A);if(!h)return;
+    var along=Math.abs(A.dx)>=Math.abs(A.dy),xa,xb;
+    if(along){xa=Math.max(cx-R,Math.min(b.p0[0],b.p1[0]));xb=Math.min(cx+R,Math.max(b.p0[0],b.p1[0]))}
+    else{var bx=A.ax+h.t*A.dx;xa=bx-b.w/2;xb=bx+b.w/2}
+    bs.push({b:b,z:h.z,along:along,xa:xa,xb:xb});
+    var k=h.z.toFixed(2);byLv[k]=byLv[k]||{z:h.z,m:[]};if(byLv[k].m.indexOf(b.m)<0)byLv[k].m.push(b.m);
+  });
+  var cap=null;D.caps.forEach(function(k){if(cx>k.x0&&cx<k.x1&&cy>k.y0&&cy<k.y1&&Math.abs(k.zt-c.zb)<0.06)cap=k});
+  var zlo=c.zb-(cap?(cap.zt-cap.zb)+0.15:0.3),zhi=c.zt+0.3;
+  bs.forEach(function(q){zhi=Math.max(zhi,q.z+0.3)});
+  var lv=[{z:c.zt,s:'หัวเสา'},{z:c.zb,s:'โคนเสา'}];
+  Object.keys(byLv).forEach(function(k){lv.push({z:byLv[k].z,s:'หลังคาน '+byLv[k].m.join(', ')})});
+  if(cap)lv.push({z:cap.zb,s:'ท้องฐานราก '+cap.m});
+  if(G>zlo&&G<zhi)lv.push({z:G,s:'ผิวดิน'});
+  lv=levMerge(lv);
+  var pr=levPad(lv),d=Dw(cx-R,zlo,cx+R,zhi,250+pr+50,460,[22,pr,24,50]);
+  if(cap)d.rect(Math.max(cap.x0,cx-R),cap.zb,Math.min(cap.x1,cx+R),cap.zt,'o');
+  bs.forEach(function(q){if(q.along)d.rect(q.xa,q.z-q.b.d,q.xb,q.z,'o')});
+  d.rect(c.x0,c.zb,c.x1,c.zt,'c');
+  bs.forEach(function(q){if(!q.along)d.rect(q.xa,q.z-q.b.d,q.xb,q.z,'x')});
+  if(G>zlo&&G<zhi)d.line(cx-R,G,cx+R,G,'gl');
+  d.dimV(c.zb,c.zt,cx-R,-14,f2(c.zt-c.zb));
+  levDraw(d,cx+R,lv);
+  var m=0.06,e=Dw(-sx/2-m,-sy/2-m,sx/2+m,sy/2+m,250,250,[20,62,52,20]),hx=sx/2,hy=sy/2,g=c.leg;
+  if(c.R){e.circ(0,0,hx,'cs');e.dimH(-hx,hx,-hy-m,26,'Ø'+f2(sx))}
+  else{
+    if(c.L==='tl')e.poly([[-hx,-hy],[hx,-hy],[hx,hy],[hx-g,hy],[hx-g,-hy+g],[-hx,-hy+g]],'cs');
+    else if(c.L)e.poly([[-hx,hy],[-hx,hy-g],[hx-g,hy-g],[hx-g,-hy],[hx,-hy],[hx,hy]],'cs');
+    else e.rect(-hx,-hy,hx,hy,'cs');
+    e.dimH(-hx,hx,-hy-m,26,f2(sx));e.dimV(-hy,hy,hx+m,26,f2(sy));
+  }
+  var nb=Object.keys(byLv).length;
+  return [{t:'รูปด้านข้าง',n:(bs.length?'คานที่มาเกาะ '+bs.length+' เส้น':'ไม่มีคานมาเกาะ')+(cap?' · ตั้งบนฐานราก '+cap.m:''),svg:d.svg()},
+          {t:'หน้าตัด',n:(c.L?'รูปตัว L ขาหนา '+f2(c.leg)+' · ':'')+'มองจากด้านบน',svg:e.svg()}];
+}
+function dvCap(it){
+  var c=it.d,h=c.zt-c.zb,i;
+  var piles=D.piles.filter(function(p){return p.x>c.x0-0.01&&p.x<c.x1+0.01&&p.y>c.y0-0.01&&p.y<c.y1+0.01&&p.zt>c.zb-0.3&&p.zt<c.zt+0.01});
+  var cols=D.cols.filter(function(k){var kx=(k.x0+k.x1)/2,ky=(k.y0+k.y1)/2;return kx>c.x0&&kx<c.x1&&ky>c.y0&&ky<c.y1&&Math.abs(k.zb-c.zt)<0.06});
+  var m=0.12,np=piles.length,d=Dw(c.x0-m,c.y0-m,c.x1+m,c.y1+m,350,350,[np?52:22,62,52,np?58:22]);
+  d.rect(c.x0,c.y0,c.x1,c.y1,'c');
+  piles.forEach(function(p){d.circ(p.x,p.y,p.d/2,'h')});
+  cols.forEach(function(k){if(k.R)d.circ((k.x0+k.x1)/2,(k.y0+k.y1)/2,(k.x1-k.x0)/2,'cs');else d.rect(k.x0,k.y0,k.x1,k.y1,'cs')});
+  d.dimH(c.x0,c.x1,c.y0-m,28,f2(c.x1-c.x0));d.dimV(c.y0,c.y1,c.x1+m,28,f2(c.y1-c.y0));
+  if(np){
+    var xs=[c.x0].concat(uniqSorted(piles.map(function(p){return p.x})),[c.x1]),ys=[c.y0].concat(uniqSorted(piles.map(function(p){return p.y})),[c.y1]);
+    for(i=1;i<xs.length;i++)if(xs[i]-xs[i-1]>0.04)d.dimH(xs[i-1],xs[i],c.y1+m,-22,f2(xs[i]-xs[i-1]));
+    for(i=1;i<ys.length;i++)if(ys[i]-ys[i-1]>0.04)d.dimV(ys[i-1],ys[i],c.x0-m,-22,f2(ys[i]-ys[i-1]));
+  }
+  var mx=0.5,zlo=c.zb-(np?1.5:0.3),zhi=Math.max(c.zt+0.9,G>c.zt&&G-c.zt<4?G+0.3:-1e9);
+  var lv=[{z:c.zt,s:'หลังฐานราก'},{z:c.zb,s:'ท้องฐานราก'}];
+  if(np)lv.push({z:piles[0].zt,s:'หัวเสาเข็ม'});
+  if(G>c.zb&&G<zhi)lv.push({z:G,s:'ผิวดิน'});
+  cols.forEach(function(k){if(k.zt<=c.zt+0.9)lv.push({z:k.zt,s:'หัวตอม่อ '+k.m})});
+  lv=levMerge(lv);
+  var pr=levPad(lv),e=Dw(c.x0-mx,zlo,c.x1+mx,zhi,300+pr+70,400,[22,pr,np?42:24,70]);
+  uniqSorted(piles.map(function(p){return p.x})).forEach(function(x){
+    var p=piles[0];e.rect(x-p.d/2,c.zb-1.2,x+p.d/2,p.zt,'o');e.brk(x-p.d/2,x+p.d/2,c.zb-1.2);
+  });
+  e.rect(c.x0,c.zb,c.x1,c.zt,'c');
+  cols.forEach(function(k){var tp=Math.min(k.zt,c.zt+0.9);e.rect(k.x0,c.zt,k.x1,tp,'o');if(k.zt>tp+0.01)e.brk(k.x0,k.x1,tp)});
+  if(G>c.zb&&G<zhi)e.line(c.x0-mx,G,c.x1+mx,G,'gl');
+  e.dimV(c.zb,c.zt,c.x0,-16,f2(h));
+  if(G>c.zt&&G<zhi)e.dimV(c.zb,G,c.x0,-44,'ผิวดินถึงท้องฐาน '+f2(G-c.zb));
+  if(np){var p0=piles[0];e.txt((e.X(c.x0)+e.X(c.x1))/2,e.Y(zlo)+20,'เข็ม Ø'+f2(p0.d)+' ยาว '+f2(p0.zt-p0.zb)+' ม. · ปลายเข็ม '+fmtLv(p0.zb),'lb','middle')}
+  levDraw(e,c.x1+mx,lv);
+  return [{t:'แปลน',n:(np?'เส้นประ = เสาเข็มใต้ฐาน '+np+' ต้น · ':'')+'ลายขีด = ตอม่อ',svg:d.svg()},{t:'รูปตัด',n:'ระดับและความลึกจากผิวดิน',svg:e.svg()}];
+}
+function dvPile(it){
+  var p=it.d,len=p.zt-p.zb,top=3.4,cap=null,R=1.0;
+  D.caps.forEach(function(k){if(p.x>k.x0-0.01&&p.x<k.x1+0.01&&p.y>k.y0-0.01&&p.y<k.y1+0.01&&p.zt>k.zb-0.3&&p.zt<k.zt+0.01)cap=k});
+  function yT(z){return top+(z-p.zt)}
+  var yhi=top+0.3,gOn=false,lv=[{y:top,z:p.zt,s:'หัวเข็ม'},{y:0,z:p.zb,s:'ปลายเข็ม'}];
+  if(cap){
+    yhi=yT(cap.zt)+0.3;lv.push({y:yT(cap.zt),z:cap.zt,s:'หลังฐานราก '+cap.m},{y:yT(cap.zb),z:cap.zb,s:'ท้องฐานราก'});
+    if(G>cap.zt&&G-cap.zt<4){gOn=true;yhi=yT(G)+0.3;lv.push({y:yT(G),z:G,s:'ผิวดิน'})}
+  }
+  lv=levMerge(lv);
+  var pr=levPad(lv),d=Dw(-R,-0.25,R,yhi,200+pr+62,440,[20,pr,22,62]);
+  if(cap)d.rect(Math.max(-R,cap.x0-p.x),yT(cap.zb),Math.min(R,cap.x1-p.x),yT(cap.zt),'o');
+  d.rect(-p.d/2,1.9,p.d/2,top,'c');d.rect(-p.d/2,0,p.d/2,1.2,'c');
+  d.brk(-p.d/2,p.d/2,1.9);d.brk(-p.d/2,p.d/2,1.2);
+  if(gOn)d.line(-R,yT(G),R,yT(G),'gl');
+  d.dimV(0,top,-p.d/2,-24,'ยาว '+f2(len));
+  levDraw(d,R,lv);
+  var m=0.06,e=Dw(-p.d/2-m,-p.d/2-m,p.d/2+m,p.d/2+m,220,220,[20,24,52,24]);
+  e.circ(0,0,p.d/2,'cs');e.dimH(-p.d/2,p.d/2,-p.d/2-m,26,'Ø'+f2(p.d));
+  return [{t:'รูปด้านข้าง',n:'ย่อช่วงกลางเข็ม ไม่ตามสัดส่วน'+(cap?' · อยู่ใต้ฐานราก '+cap.m:''),svg:d.svg()},{t:'หน้าตัด',n:'',svg:e.svg()}];
+}
+function dvSlab(it){
+  var s=it.d,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,m=0.2;
+  s.pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+  var d=Dw(x0-m,y0-m,x1+m,y1+m,580,420,[24,64,54,24]);
+  d.poly(s.pts,'c');
+  d.dimH(x0,x1,y0-m,28,f2(x1-x0));d.dimV(y0,y1,x1+m,28,f2(y1-y0));
+  var cx=(d.X(x0)+d.X(x1))/2,cy=(d.Y(y0)+d.Y(y1))/2;
+  d.txt(cx,cy-3,s.m+' หนา '+fmtD(s.t),'lb','middle');
+  d.txt(cx,cy+13,s.sl?fmtLv(Math.min(s.sl[1],s.sl[3]))+' ถึง '+fmtLv(Math.max(s.sl[1],s.sl[3])):fmtLv(s.zt),'dt','middle');
+  return [{t:'แปลน',n:'ระยะคือกว้าง–ยาวรวมของผืน'+(s.pts.length>4?' (ผืนนี้ไม่ใช่สี่เหลี่ยม)':'')+' · เลขกลางผืน = ระดับหลังพื้น',svg:d.svg()}];
+}
+function dvStair(it){
+  var st=it.d,out=[];
+  st.runs.forEach(function(run,ri){
+    var n=run.n,h=st.rh,dd=st.td,L=(n-1)*dd,tv=st.waist*Math.sqrt(h*h+dd*dd)/dd,s0=Math.min(L,tv*dd/h),i,pts=[[0,0]];
+    for(i=0;i<n;i++){pts.push([i*dd,(i+1)*h]);if(i<n-1)pts.push([(i+1)*dd,(i+1)*h])}
+    pts.push([L,Math.max(0,(n-1)*h-tv)]);pts.push([s0,0]);
+    var lv=levMerge([{y:n*h,z:run.zb+n*h,s:'สุดช่วง'},{y:0,z:run.zb,s:'เริ่มช่วง'}]),pr=levPad(lv);
+    var d=Dw(-0.3,-0.3,L+0.55,n*h+0.3,460+pr,380,[22,pr,52,26]);
+    d.poly(pts,'c');
+    d.dimH(0,L,-0.3,28,f2(L));d.dimV(0,n*h,L,22,f2(n*h));
+    levDraw(d,L+0.55,lv);
+    out.push({t:st.runs.length>1?'ช่วงที่ '+(ri+1):'รูปด้านข้าง',n:n+' ขั้น · ลูกตั้ง '+h.toFixed(3)+' · ลูกนอน '+f2(dd)+' · ท้องบันไดหนา '+f2(st.waist),svg:d.svg()});
+  });
+  return out;
+}
+var DV={beam:dvBeam,col:dvCol,cap:dvCap,pile:dvPile,slab:dvSlab,stair:dvStair}, dvBack=null;
+function openDetail(it){
+  if(state.sel!==it)select(it);
+  var views=DV[it.kind](it),box=$('dvViews'),n=markCount[it.kind+':'+it.mark];
+  $('dvKind').textContent='แบบขยาย · '+kindText(it);$('dvMark').textContent=it.mark;
+  $('dvSub').textContent=cardRows.map(function(r){return r[0]+' '+r[1]+(r[2]?' '+r[2]:'')}).join('   ·   ');
+  box.textContent='';
+  views.forEach(function(v){
+    var f=document.createElement('figure');f.className='dv';
+    var c=document.createElement('figcaption');c.textContent=v.t;
+    if(v.n){var sm=document.createElement('small');sm.textContent=v.n;c.appendChild(sm)}
+    var s=document.createElement('div');s.className='sc';s.innerHTML=v.svg;
+    f.appendChild(c);f.appendChild(s);box.appendChild(f);
+  });
+  $('dvNote').textContent=(n>1?'ในบ้านหลังนี้มี '+it.mark+' ทั้งหมด '+n+' ชิ้น รูปนี้คือชิ้นที่กดเลือก · ':'')+'สีเทาเข้ม = ชิ้นที่เลือก สีอ่อน = ชิ้นที่ต่ออยู่ เส้นน้ำเงิน = ระยะและระดับ หน่วยเมตร · ขนาดอ่านจากโมเดล Revit ยังไม่มีเหล็กเสริม · งานก่อสร้างจริงให้ยึดแบบที่วิศวกรรับรอง';
+  dvBack=document.activeElement;$('detail').hidden=false;$('dvClose').focus();
+  Array.prototype.forEach.call(box.querySelectorAll('.sc'),function(s){if(s.scrollWidth>s.clientWidth+2){var h=document.createElement('div');h.className='more';h.textContent='← เลื่อนซ้าย–ขวาเพื่อดูทั้งรูป →';s.parentNode.appendChild(h)}});
+  document.querySelector('#detail .paper').scrollTop=0;
+}
+function closeDetail(){$('detail').hidden=true;if(dvBack&&dvBack.focus)dvBack.focus()}
+$('dvClose').addEventListener('click',closeDetail);
+$('detail').addEventListener('click',function(ev){if(ev.target===this)closeDetail()});
+$('dvPrint').addEventListener('click',function(){window.print()});
 
 /* ---------- ดูเฉพาะกลุ่ม ---------- */
 function setFocus(f){
@@ -1132,7 +1528,7 @@ function doHover(){
   tip.textContent=it.mark+(it.sizeLabel&&it.kind!=='cap'?'  '+it.sizeLabel:'');
   tip.style.left=ev.clientX+'px';tip.style.top=ev.clientY+'px';tip.hidden=false;
 }
-window.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(seq)seqStop();else if(state.sel)select(null);else if(state.focus)setFocus(null);else if(state.solo)soloLayer(layerBy[state.solo])}});
+window.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(!$('detail').hidden)closeDetail();else if(seq)seqStop();else if(state.sel)select(null);else if(state.focus)setFocus(null);else if(state.solo)soloLayer(layerBy[state.solo])}});
 
 /* ---------- วาด ---------- */
 var tmp=new THREE.Vector3();
@@ -1205,7 +1601,7 @@ if(!reduce){      /* เปิดหน้ามา กล้องค่อย 
   anim={t0:performance.now()+250,dur:2600,p0:camera.position.clone(),q0:to.t.clone(),p1:to.p,q1:to.t};
 }
 requestAnimationFrame(frame);
-window.__viewer={explodeTo:explodeTo,soloLayer:soloLayer,layerBy:layerBy,camera:camera,controls:controls,redraw:redraw,state:state,items:items,goView:goView,select:select,setFocus:setFocus,setMode:setMode,setExplode:setExplode,setArch:setArch,arch:arch,seqStart:seqStart,seqStop:seqStop,getSeq:function(){return seq},jump:function(ms){if(seq)seq.start-=ms}};
+window.__viewer={openDetail:openDetail,closeDetail:closeDetail,explodeTo:explodeTo,soloLayer:soloLayer,layerBy:layerBy,camera:camera,controls:controls,redraw:redraw,state:state,items:items,goView:goView,select:select,setFocus:setFocus,setMode:setMode,setExplode:setExplode,setArch:setArch,arch:arch,seqStart:seqStart,seqStop:seqStop,getSeq:function(){return seq},jump:function(ms){if(seq)seq.start-=ms}};
 })();
 </script>
 </body>
